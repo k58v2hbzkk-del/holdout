@@ -12,6 +12,7 @@ export default defineConfig({
     settings: { evmVersion: 'cancun', optimizer: { enabled: true, runs: 200 } },
   },
   networks: {
+    fakeBsc: { type: 'edr-simulated', chainType: 'l1', chainId: 97 }, // to rehearse the deploy page
     hardhatMainnet: { type: 'edr-simulated', chainType: 'l1' },
     bscTestnet: {
       type: 'http',

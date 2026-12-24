@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Put Holdout live</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100E0A;color:#F6F0E2;font:17px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:520px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+p{margin:0 0 16px;color:#D9CFB8}
+dl{margin:24px 0;border-top:1px solid #3A3323}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #3A3323}
+dt{color:#BFB398}dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:600}
+button{width:100%;min-height:56px;border:0;border-radius:14px;background:#E6B54A;color:#14120D;font:700 18px/1.2 inherit;font-family:inherit;margin-top:12px}
+button:disabled{background:#3A3323;color:#BFB398}
+button.plain{background:transparent;color:#E6B54A;border:1px solid #6B5A2B}
+#msg{margin-top:20px;padding:16px;border-radius:14px;background:#1D1910;overflow-wrap:anywhere}
+#msg:empty{display:none}
+a{color:#E6B54A}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Put Holdout live</h1>
+<p>This sends one transaction on BNB's <b>test network</b>. It uses free test BNB only. This page can never see your secret words or private key.</p>
+<dl>
+<div><dt>Wallet</dt><dd id="who">Not connected</dd></div>
+<div><dt>Network</dt><dd id="net">–</dd></div>
+<div><dt>Test BNB you have</dt><dd id="bal">–</dd></div>
+<div><dt>Test BNB needed</dt><dd id="need">–</dd></div>
+</dl>
+<button id="connect" type="button">Connect wallet</button>
+<button id="deploy" type="button" hidden>Put it live</button>
+<button id="copy" type="button" class="plain" hidden>Copy the address</button>
+<div id="msg" role="status" aria-live="polite"></div>
+</main>
+<script>
+const DATA = '__DATA__', TOKEN = '__TOKEN__';
+const CHAIN = '0x61';
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $('msg').textContent = t; };
+const link = (text, href) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener'; $('msg').append(document.createElement('br'), a); };
+const bnb = (wei) => { const s = wei.toString().padStart(19, '0'); return (s.slice(0, -18) + '.' + s.slice(-18, -12)); };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const ask = (method, params = []) => window.ethereum.request({ method, params });
+let me, live;
+
+async function useTestnet() {
+  if (await ask('eth_chainId') === CHAIN) return;
+  try { await ask('wallet_switchEthereumChain', [{ chainId: CHAIN }]); }
+  catch (e) {
+    if (e.code === 4001) throw e;
+    await ask('wallet_addEthereumChain', [{ chainId: CHAIN, chainName: 'BNB Smart Chain Testnet',
+      nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
+      rpcUrls: ['https://data-seed-prebsc-1-s1.bnbchain.org:8545'], blockExplorerUrls: ['https://testnet.bscscan.com'] }]);
+  }
+  if (await ask('eth_chainId') !== CHAIN) throw new Error('Your wallet is not on BNB Smart Chain Testnet. Switch it in the wallet, then try again.');
+}
+
+async function connect() {
+  if (!window.ethereum) { say('No wallet here. Copy this page\'s link and open it in the browser inside your wallet app.'); return; }
+  $('connect').disabled = true; say('Waiting for your wallet…');
+  try {
+    [me] = await ask('eth_requestAccounts');
+    await useTestnet();
+    $('who').textContent = me.slice(0, 8) + '…' + me.slice(-6);
+    $('net').textContent = 'BNB testnet';
+    const old = load('holdout-tx');
+    if (old) { await wait(old); if (live) return; }
+    await price();
+  } catch (e) { say(e.code === 4001 ? 'You said no in the wallet. Nothing was sent.' : (e.message || String(e))); }
+  $('connect').disabled = false; $('connect').textContent = 'Check again';
+}
+
+async function price() {
+  const have = BigInt(await ask('eth_getBalance', [me, 'latest']));
+  $('bal').textContent = bnb(have);
+  const [gas, fee] = await Promise.all([
+    ask('eth_estimateGas', [{ from: me, data: DATA }]).then(BigInt).catch(() => __GAS__n),
+    ask('eth_gasPrice').then(BigInt)]);
+  const need = gas * fee * 12n / 10n; // a little extra, in case the price moves
+  $('need').textContent = 'about ' + bnb(need);
+  $('deploy').hidden = have < need;
+  say(have < need ? 'Not enough test BNB yet. Get ' + bnb(need - have) + ' more, then tap Check again.' : 'Ready. Tap Put it live, then approve in your wallet.');
+}
+
+async function deploy() {
+  $('deploy').disabled = true;
+  try {
+    await useTestnet();
+    say('Approve it in your wallet…');
+    const tx = await ask('eth_sendTransaction', [{ from: me, data: DATA }]);
+    save('holdout-tx', tx);
+    await wait(tx);
+  } catch (e) { say(e.code === 4001 ? 'You said no in the wallet. Nothing was sent.' : 'It did not go through: ' + (e.message || e)); }
+  if (!live) $('deploy').disabled = false;
+}
+
+async function wait(tx) {
+  say('Sent. Waiting for BNB to confirm it…'); link('See the transaction', 'https://testnet.bscscan.com/tx/' + tx);
+  for (let i = 0; i < 60; i++) {
+    const r = await ask('eth_getTransactionReceipt', [tx]).catch(() => null);
+    if (r && r.status === '0x1') {
+      const t = await ask('eth_call', [{ to: r.contractAddress, data: '0xfc0c546a' }, 'latest']).catch(() => '');
+      live = r.contractAddress;
+      $('connect').hidden = $('deploy').hidden = true; $('copy').hidden = false;
+      say((String(t).toLowerCase().endsWith(TOKEN.slice(2)) ? 'It is live. Send this address to Claude: ' : 'It is live, but the check of its token did not answer. Send this address to Claude: ') + live);
+      link('See it on BscScan', 'https://testnet.bscscan.com/address/' + live);
+      return;
+    }
+    if (r) { save('holdout-tx', ''); say('The network refused it. Nothing is live. Tell Claude, with this link:'); link('See the transaction', 'https://testnet.bscscan.com/tx/' + tx); return; }
+    await new Promise((ok) => setTimeout(ok, 3000));
+  }
+  say('Still waiting. Open this page again in a few minutes. Do not send it twice.');
+}
+
+$('connect').onclick = connect; $('deploy').onclick = deploy;
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(live); $('copy').textContent = 'Copied'; } catch { say(live); } };
+</script>
+</body>
+</html>
