@@ -1,0 +1,35 @@
+{
+  "name": "holdout",
+  "version": "0.1.0",
+  "description": "A fight fund nobody can count. Confidential dollars on BNB Chain with Zama.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "^0.14.9",
+    "@openzeppelin/confidential-contracts": "0.5.3",
+    "@openzeppelin/contracts": "^5.6.1",
+    "@openzeppelin/contracts-upgradeable": "^5.6.1",
+    "encrypted-types": "^0.0.4"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "^0.14.1",
+    "@fhevm/sdk": "^0.14.9",
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@types/node": "^22.20.5",
+    "hardhat": "^3.20.0",
+    "solc": "0.8.27",
+    "typescript": "^6.0.3",
+    "viem": "2.55.19"
+  },
+  "overrides": {
+    "@fhevm/solidity": "$@fhevm/solidity",
+    "encrypted-types": "$encrypted-types",
+    "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  }
+}
