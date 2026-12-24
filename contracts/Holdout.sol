@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {FHE, ebool, euint8, euint64, euint128, externalEuint8} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, ebool, euint8, euint64, euint128, externalEuint8, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984.sol";
 import {IERC7984Receiver} from "@openzeppelin/confidential-contracts/interfaces/IERC7984Receiver.sol";
@@ -93,6 +93,7 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     mapping(uint256 fund => euint64) private _total; // everything ever given
     mapping(uint256 fund => mapping(address giver => euint64)) private _given;
     mapping(uint256 fund => mapping(address giver => bool)) public refunded;
+    mapping(uint256 fund => mapping(address giver => euint64)) private _held; // still the giver's: the fund cannot touch it
     mapping(uint256 fund => mapping(address who => Member)) private _members;
     mapping(uint256 fund => mapping(uint256 round => uint32)) private _joining; // joined this period, paid from the next
     mapping(uint256 fund => mapping(uint256 round => Payday)) private _paydays;
@@ -112,6 +113,9 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     event FightStarted(uint256 indexed fund, uint256 paydaysFrom);
     event FightStopped(uint256 indexed fund, uint256 round);
     event Given(uint256 indexed fund, address indexed giver);
+    event Held(uint256 indexed fund, address indexed giver);
+    event Released(uint256 indexed fund, address indexed giver);
+    event HeldTaken(uint256 indexed fund, address indexed giver);
     event TakenBack(uint256 indexed fund, address indexed giver);
     event PaydayOpened(uint256 indexed fund, uint256 indexed round, uint32 heads);
     event PaydayRetried(uint256 indexed fund, uint256 indexed round);
@@ -342,7 +346,10 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
 
     // ------------------------------------------------------------------ giving
 
-    /// @notice Give by sending the token here with `abi.encode(fundId)` as data. One transaction, no approval.
+    /// @notice Give by sending the token here with `abi.encode(fundId, hold)` as data. One transaction, no approval.
+    ///         hold = true: the money waits in your own pocket. The fund cannot use it until you release it, as
+    ///         much or as little as you like, and you can take the rest back at any time, for any reason.
+    ///         hold = false: it goes straight to the fund.
     /// @dev Counts what arrived, not what was promised: these tokens move zero instead of failing when the
     ///      sender is short. A fund that is not taking gifts reverts, so the money never leaves the giver.
     function onConfidentialTransferReceived(address, address from, euint64 amount, bytes calldata data)
@@ -350,21 +357,58 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
         returns (ebool ok)
     {
         if (msg.sender != address(token)) revert OnlyToken();
-        uint256 id = abi.decode(data, (uint256));
+        (uint256 id, bool hold) = abi.decode(data, (uint256, bool));
         Fund storage f = _funds[id];
         if (f.organiser == address(0)) revert NoSuchFund();
         if (f.ended) revert Ended();
         if (!f.open) revert NotOpen();
+        if (hold) {
+            _held[id][from] = _plus(_held[id][from], amount, from);
+            emit Held(id, from);
+        } else {
+            _give(id, from, amount);
+        }
+        ok = FHE.asEbool(true);
+        FHE.allowTransient(ok, msg.sender);
+    }
+
+    /// @notice Release part of your held money to the fund. Asking for more than you hold releases nothing.
+    function release(uint256 id, externalEuint64 amount, bytes calldata inputProof) external live(id) {
+        euint64 held = _held[id][msg.sender];
+        if (!FHE.isInitialized(held)) revert NothingToRefund();
+        euint64 want = FHE.fromExternal(amount, inputProof);
+        euint64 moved = FHE.select(FHE.le(want, held), want, FHE.asEuint64(0));
+        euint64 rest = FHE.sub(held, moved);
+        _held[id][msg.sender] = rest;
+        FHE.allowThis(rest);
+        FHE.allow(rest, msg.sender);
+        _give(id, msg.sender, moved);
+        emit Released(id, msg.sender);
+    }
+
+    /// @notice Take back everything you still hold. Works always, even during a fight or after the fund has ended.
+    function takeHeld(uint256 id) external {
+        euint64 held = _held[id][msg.sender];
+        if (!FHE.isInitialized(held)) revert NothingToRefund();
+        _held[id][msg.sender] = euint64.wrap(0);
+        FHE.allowTransient(held, address(token));
+        token.confidentialTransfer(msg.sender, held);
+        emit HeldTaken(id, msg.sender);
+    }
+
+    function _give(uint256 id, address from, euint64 amount) private {
         _setPool(id, FHE.add(_pool[id], amount));
         _total[id] = FHE.add(_total[id], amount);
         FHE.allowThis(_total[id]);
-        euint64 mine = FHE.isInitialized(_given[id][from]) ? FHE.add(_given[id][from], amount) : amount;
-        _given[id][from] = mine;
-        FHE.allowThis(mine);
-        FHE.allow(mine, from);
+        _given[id][from] = _plus(_given[id][from], amount, from);
         emit Given(id, from);
-        ok = FHE.asEbool(true);
-        FHE.allowTransient(ok, msg.sender);
+    }
+
+    /// @dev A running total only its owner can read. Always a new value, so an old permission never carries over.
+    function _plus(euint64 old, euint64 amount, address reader) private returns (euint64 v) {
+        v = FHE.add(FHE.isInitialized(old) ? old : FHE.asEuint64(0), amount);
+        FHE.allowThis(v);
+        FHE.allow(v, reader);
     }
 
     /// @notice Changed your mind, or do not trust this group? Take everything you gave back, in full, at any time
@@ -597,6 +641,11 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     /// @notice Your own running total. Only you can decrypt it.
     function givenBy(uint256 id, address who) external view returns (euint64) {
         return _given[id][who];
+    }
+
+    /// @notice What you still hold back from this fund. Only you can decrypt it.
+    function heldBy(uint256 id, address who) external view returns (euint64) {
+        return _held[id][who];
     }
 
     /// @notice The encrypted amount left. Public so anyone can check that nobody may open it while the fund runs.

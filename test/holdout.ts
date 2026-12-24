@@ -53,11 +53,18 @@ void describe('Holdout', () => {
     if (fight) { await decide({ h }, K.Start, [], members); await next(); }
     return { t, h };
   };
-  const give = async ({ t, h }: any, w: any, amount: number, id = 1n) => {
+  const give = async ({ t, h }: any, w: any, amount: number, id = 1n, hold = false) => {
     const e = await fhevm.helpers.encryptUint64({ value: usd(amount), contractAddress: t.address, userAddress: at(w) });
     return t.write.confidentialTransferAndCall(
-      [h.address, e.externalEuint64, e.inputProof, encodeAbiParameters([{ type: 'uint256' }], [id])], as(w));
+      [h.address, e.externalEuint64, e.inputProof, encodeAbiParameters([{ type: 'uint256' }, { type: 'bool' }], [id, hold])], as(w));
   };
+  const hold = (s: any, w: any, amount: number) => give(s, w, amount, 1n, true);
+  const release = async ({ h }: any, w: any, amount: number) => {
+    const e = await fhevm.helpers.encryptUint64({ value: usd(amount), contractAddress: h.address, userAddress: at(w) });
+    return h.write.release([1n, e.externalEuint64, e.inputProof], as(w));
+  };
+  const held = async ({ h }: any, w: any) =>
+    fhevm.helpers.decryptUint64({ euint64: await h.read.heldBy([1n, at(w)]), contractAddress: h.address, userAddress: at(w) });
   const bal = async ({ t }: any, w: any) =>
     fhevm.helpers.decryptUint64({ euint64: await t.read.confidentialBalanceOf([at(w)]), contractAddress: t.address, userAddress: at(w) });
   const pool = async ({ h }: any, id = 1n) => fhevm.cleartextDb.readUint64({ euint64: await h.read.poolOf([id]) });
@@ -452,6 +459,69 @@ void describe('Holdout', () => {
       await no(s.h.write.runPayday([2n]), 'NotFighting');
       await s.h.write.takeBack([2n], as(donor));
       assert.equal(await pool(s, 2n), 0n);
+    });
+  });
+
+  describe('a giver who holds the money back', () => {
+    it('SLEEPING GIVER: ignores every warning, and the fake group still gets nothing', async () => {
+      const s = await setup([org, ana, ben, cy], false); // all four wallets belong to one thief
+      const before = await bal(s, donor);
+      await hold(s, donor, 9000);
+      await decide(s, K.Start, [], [org, ana, ben]);
+      for (let i = 0; i < 6; i++) { await next(); await pay(s, [org, ana, ben, cy]); }
+      for (const w of [org, ana, ben, cy]) assert.equal(await bal(s, w), 0n);
+      await decide(s, K.End, [], [org, ana, ben]);
+      await s.h.write.takeHeld([1n], as(donor)); // wakes up after it is all over
+      assert.equal(await bal(s, donor), before);
+    });
+
+    it('LATE GIVER: joins mid-fight, releases a little, sees it is fake, keeps the rest', async () => {
+      const s = await setup();
+      const before = await bal(s, donor);
+      await hold(s, donor, 9000);
+      await release(s, donor, 1500);
+      assert.equal(await held(s, donor), usd(7500)); assert.equal(await pool(s), usd(1500));
+      await pay(s);
+      await s.h.write.takeHeld([1n], as(donor));
+      assert.equal(before - (await bal(s, donor)), usd(1500));
+    });
+
+    it('cannot release more than is held, take it twice, or touch another giver\'s pocket', async () => {
+      const s = await setup();
+      await hold(s, donor, 100); await hold(s, eve, 500);
+      await release(s, donor, 101);
+      assert.equal(await pool(s), 0n); assert.equal(await held(s, donor), usd(100));
+      await release(s, donor, 100); await release(s, donor, 1);
+      assert.equal(await pool(s), usd(100));
+      await s.h.write.takeHeld([1n], as(donor)); // empty pocket: moves zero
+      await no(s.h.write.takeHeld([1n], as(donor)), 'NothingToRefund');
+      await no(s.h.write.takeHeld([1n], as(boss)), 'NothingToRefund');
+      await no(release(s, boss, 5), 'NothingToRefund');
+      assert.equal(await held(s, eve), usd(500));
+      const h = await s.h.read.heldBy([1n, at(eve)]);
+      for (const w of [org, ana, boss]) await assert.rejects(fhevm.helpers.decryptUint64({ euint64: h, contractAddress: s.h.address, userAddress: at(w) }));
+    });
+
+    it('held money never counts as strength, never pays anyone, and is not in the final split', async () => {
+      const s = await setup();
+      await give(s, eve, 1500); await hold(s, boss, 100_000);
+      await ask(s, 50);
+      assert.equal(await fhevm.helpers.decryptUint8({ euint8: (await s.h.read.getProof([1n])).shown, contractAddress: s.h.address, userAddress: at(org) }), 0);
+      await decide(s, K.End, [], [ana, ben]);
+      const { left, given } = await settle(s);
+      assert.deepEqual([left, given], [usd(1500), usd(1500)]);
+      await no(release(s, boss, 5), 'Ended');
+      const b = await bal(s, boss); await s.h.write.takeHeld([1n], as(boss));
+      assert.equal((await bal(s, boss)) - b, usd(100_000));
+    });
+
+    it('released money follows the normal rules: exit during the notice, fair refund at the end', async () => {
+      const s = await setup([ana, ben, cy], false);
+      const before = await bal(s, donor);
+      await hold(s, donor, 3000); await release(s, donor, 1000);
+      await s.h.write.takeBack([1n], as(donor)); await s.h.write.takeHeld([1n], as(donor));
+      assert.equal(await bal(s, donor), before);
+      assert.equal(await pool(s), 0n);
     });
   });
 

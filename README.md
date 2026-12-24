@@ -2,7 +2,7 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 24 December 2026:** contract written, 48 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
+> **Status, 24 December 2026:** contract written, 53 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
 
 ## The problem
 
@@ -13,6 +13,7 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 ## What it does
 
 - **Give** confidential dollars in one transaction. Only you can read your own total.
+- **Or hold it.** Your gift waits in your own pocket until you release it, a little at a time if you like. Do nothing and it stays yours. Take the rest back whenever you want, even in the middle of a fight.
 - **Save first, fight later.** Paydays run only after the members vote to start, so nobody can drain the savings early.
 - **Every giver gets a way out.** The first vote to start opens a public notice of at least three days. Until it ends, any giver can take back their whole gift. A fake group has to warn everyone before it can touch a cent.
 - **Payday** sets everyone's money aside at the same moment. The fund pays all members in full or keeps the money. Nobody gains by being first.
@@ -27,7 +28,7 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 | Data | Who can decrypt it |
 |---|---|
 | Amount left in the fund | **Nobody while the fund runs.** Everyone once it has ended, so refunds can be checked |
-| What one person gave | That person |
+| What one person gave, and what they still hold back | That person |
 | Is the next payday covered? | Members who collected this payday |
 | "Can we last N periods?" and the N that was asked | The organiser, once per period. Everyone, if the organiser publishes it |
 | Whether a payday really paid | Members, from their own balance |
@@ -36,7 +37,7 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 
 ## Loopholes
 
-[SECURITY.md](SECURITY.md) lists 19 attacks we closed, and 12 limits that remain. The biggest one: a giver who misses the notice cannot take their gift back, so read the founding list before giving.
+[SECURITY.md](SECURITY.md) lists 20 attacks we closed, and 12 limits that remain. The biggest one: money you hand over to the wrong people can be lost, so read the founding list and release a little at a time.
 
 ## Run it
 
