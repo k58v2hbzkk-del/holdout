@@ -43,14 +43,14 @@ void describe('Holdout', () => {
   /** Fund 1 with three members, already past their waiting period. */
   const setup = async (members = [ana, ben, cy], fight = true) => {
     const t = await viem.deployContract('PlayUSD');
-    const h = await viem.deployContract('Holdout', [t.address, 86400]);
+    const h = await viem.deployContract('Holdout', [t.address, 86400, 3 * 86400]);
     for (const w of [donor, boss, eve]) await t.write.mint([at(w), usd(1_000_000)]);
     await h.write.createFund(['Dock workers', usd(500), WEEK], as(org));
     await h.write.inviteFounders([1n, sorted(members)], as(org));
     for (const w of members) await h.write.join([1n], as(w));
     await h.write.openFund([1n], as(org));
     await next();
-    if (fight) await decide({ h }, K.Start, [], members);
+    if (fight) { await decide({ h }, K.Start, [], members); await next(); }
     return { t, h };
   };
   const give = async ({ t, h }: any, w: any, amount: number, id = 1n) => {
@@ -263,6 +263,7 @@ void describe('Holdout', () => {
       await next();
       const before = await bal(s, boss);
       await s.h.write.propose([2n, K.Start, []], as(boss));
+      await next();
       await pay(s, [boss], 2n);
       await s.h.write.propose([2n, K.End, []], as(boss));
       assert.equal(await bal(s, boss), before);
@@ -383,6 +384,77 @@ void describe('Holdout', () => {
     });
   });
 
+  describe('a group that is fake from day one', () => {
+    it('must warn everyone before it can touch a cent, and givers leave with everything', async () => {
+      const s = await setup([org, ana, ben, cy], false); // all four wallets belong to one thief
+      const start = [await bal(s, donor), await bal(s, eve)];
+      await give(s, donor, 5000); await give(s, donor, 1000); await give(s, eve, 3000);
+      await decide(s, K.Start, [], [org, ana, ben]);
+      await no(s.h.write.runPayday([1n], as(org)), 'NotFighting');
+      await s.h.write.takeBack([1n], as(donor)); await s.h.write.takeBack([1n], as(eve));
+      assert.deepEqual([await bal(s, donor), await bal(s, eve)], start);
+      await next();
+      await pay(s, [org, ana, ben, cy]);
+      for (const w of [org, ana, ben, cy]) assert.equal(await bal(s, w), 0n);
+    });
+
+    it('nobody can take back twice, take back for free, or take back after the fight begins', async () => {
+      const s = await setup([ana, ben, cy], false);
+      await give(s, donor, 9000); await give(s, eve, 3000);
+      await s.h.write.takeBack([1n], as(donor));
+      await no(s.h.write.takeBack([1n], as(donor)), 'NothingToRefund');
+      await no(s.h.write.takeBack([1n], as(boss)), 'NothingToRefund');
+      assert.equal(await pool(s), usd(3000));
+      await give(s, donor, 100); await s.h.write.takeBack([1n], as(donor)); // giving again works
+      assert.equal(await pool(s), usd(3000));
+      await decide(s, K.Start, [], [ana, ben]); await next();
+      await no(s.h.write.takeBack([1n], as(eve)), 'AlreadyLocked');
+      await pay(s); assert.equal(await pool(s), usd(1500));
+    });
+
+    it('calling the fight off during the notice does not use up the warning', async () => {
+      const s = await setup([ana, ben, cy], false);
+      await give(s, donor, 9000);
+      await decide(s, K.Start, [], [ana, ben]); await decide(s, K.Stop, [], [ana, ben]);
+      await next(3);
+      await decide(s, K.Start, [], [ana, ben]);
+      await no(s.h.write.runPayday([1n]), 'NotFighting');
+      await s.h.write.takeBack([1n], as(donor));
+      assert.equal(await pool(s), 0n);
+    });
+
+    it('stopping after a real start does not reopen the exit', async () => {
+      const s = await setup();
+      await give(s, donor, 9000); await pay(s);
+      await decide(s, K.Stop, [], [ana, ben]);
+      await no(s.h.write.takeBack([1n], as(donor)), 'AlreadyLocked');
+    });
+
+    it('a rich enemy cannot make the group boast and then pull the money out', async () => {
+      const s = await setup([ana, ben, cy], false);
+      await give(s, boss, 100_000);
+      await no(ask(s, 50), 'NotLocked');
+      await decide(s, K.Start, [], [ana, ben]);
+      await no(ask(s, 50), 'NotLocked');
+      await next(); await ask(s, 50);
+      await no(s.h.write.takeBack([1n], as(boss)), 'AlreadyLocked');
+    });
+
+    it('a short period still gives at least three days of notice', async () => {
+      const s = await setup();
+      await s.h.write.createFund(['Fast', usd(500), 86400], as(boss));
+      await s.h.write.inviteFounders([2n, [at(boss)]], as(boss));
+      await s.h.write.join([2n], as(boss)); await s.h.write.openFund([2n], as(boss));
+      await networkHelpers.time.increase(86400);
+      await give(s, donor, 5000, 2n);
+      await s.h.write.propose([2n, K.Start, []], as(boss));
+      await networkHelpers.time.increase(2 * 86400);
+      await no(s.h.write.runPayday([2n]), 'NotFighting');
+      await s.h.write.takeBack([2n], as(donor));
+      assert.equal(await pool(s, 2n), 0n);
+    });
+  });
+
   describe('a clever enemy', () => {
     it('cannot drain the savings by running paydays before the fight starts', async () => {
       const s = await setup([ana, ben, cy], false);
@@ -390,6 +462,8 @@ void describe('Holdout', () => {
       await no(s.h.write.runPayday([1n], as(boss)), 'NotFighting');
       await next(20); await no(s.h.write.runPayday([1n], as(boss)), 'NotFighting');
       await decide(s, K.Start, [], [ana, ben]);
+      await no(s.h.write.runPayday([1n], as(boss)), 'NotFighting'); // notice first
+      await next();
       await pay(s);
       await decide(s, K.Stop, [], [ana, ben]);
       await next(); await no(s.h.write.runPayday([1n], as(boss)), 'NotFighting');

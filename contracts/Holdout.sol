@@ -40,7 +40,8 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
         uint32 memberCount;
         uint32 epoch; // goes up when someone is removed or the fight starts or stops, cancelling other proposals
         bool open; // founding list locked, gifts allowed
-        bool fighting; // paydays run
+        bool fighting; // paydays run, once the first notice has passed
+        uint64 lockedAt; // set by the first vote to start: until then every giver can take their gift back
         bool ended;
         bool settled;
         uint64 finalLeft; // both public only after the fund has ended
@@ -84,6 +85,7 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
 
     IERC7984 public immutable token;
     uint32 public immutable minPeriod; // one day for real use, shorter only on a test network
+    uint32 public immutable minNotice; // three days for real use, shorter only on a test network
     uint256 public fundCount;
 
     mapping(uint256 fund => Fund) private _funds;
@@ -107,9 +109,10 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     event FundOpened(uint256 indexed fund, uint32 founders);
     event Proposed(uint256 indexed fund, uint256 indexed proposal, address indexed proposer, Kind kind, address[] who);
     event Voted(uint256 indexed fund, uint256 indexed proposal, address indexed who, uint32 votes, uint32 voters);
-    event FightStarted(uint256 indexed fund, uint256 round);
+    event FightStarted(uint256 indexed fund, uint256 paydaysFrom);
     event FightStopped(uint256 indexed fund, uint256 round);
     event Given(uint256 indexed fund, address indexed giver);
+    event TakenBack(uint256 indexed fund, address indexed giver);
     event PaydayOpened(uint256 indexed fund, uint256 indexed round, uint32 heads);
     event PaydayRetried(uint256 indexed fund, uint256 indexed round);
     event Claimed(uint256 indexed fund, uint256 indexed round, address indexed who);
@@ -141,14 +144,17 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     error AlreadyOpen();
     error NotOpen();
     error NotFighting();
+    error NotLocked();
+    error AlreadyLocked();
     error BadList();
     error ProposalClosed();
     error NothingToRefund();
 
-    constructor(IERC7984 token_, uint32 minPeriod_) {
-        if (minPeriod_ == 0 || minPeriod_ > MAX_PERIOD) revert BadSettings();
+    constructor(IERC7984 token_, uint32 minPeriod_, uint32 minNotice_) {
+        if (minPeriod_ == 0 || minPeriod_ > MAX_PERIOD || minNotice_ == 0 || minNotice_ > MAX_PERIOD) revert BadSettings();
         token = token_;
         minPeriod = minPeriod_;
+        minNotice = minNotice_;
     }
 
     modifier live(uint256 id) {
@@ -277,9 +283,12 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
             _remove(id, p.who);
         } else if (p.kind == Kind.Start) {
             f.fighting = true;
-            emit FightStarted(id, round(id));
+            // The first start gives every giver a warning and time to leave: one period, or minNotice if longer.
+            if (f.lockedAt == 0) f.lockedAt = uint64(block.timestamp) + (f.period > minNotice ? f.period : minNotice);
+            emit FightStarted(id, f.lockedAt > block.timestamp ? f.lockedAt : block.timestamp);
         } else if (p.kind == Kind.Stop) {
             f.fighting = false;
+            if (!isLocked(id)) f.lockedAt = 0; // called off during the notice: the next start gives notice again
             emit FightStopped(id, round(id));
         } else {
             _end(id, false);
@@ -358,6 +367,22 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
         FHE.allowTransient(ok, msg.sender);
     }
 
+    /// @notice Changed your mind, or do not trust this group? Take everything you gave back, in full, at any time
+    ///         until the first fight begins. A fake group must announce its "fight" before it can touch anything.
+    /// @dev Until then nothing has been spent, so the pool equals the total and neither can go below zero.
+    function takeBack(uint256 id) external live(id) {
+        if (isLocked(id)) revert AlreadyLocked();
+        euint64 mine = _given[id][msg.sender];
+        if (!FHE.isInitialized(mine)) revert NothingToRefund();
+        _given[id][msg.sender] = euint64.wrap(0);
+        _setPool(id, FHE.sub(_pool[id], mine));
+        _total[id] = FHE.sub(_total[id], mine);
+        FHE.allowThis(_total[id]);
+        FHE.allowTransient(mine, address(token));
+        token.confidentialTransfer(msg.sender, mine);
+        emit TakenBack(id, msg.sender);
+    }
+
     // ------------------------------------------------------------------ paying
 
     /// @notice Anyone can run the payday while the fight is on. Everybody's money is set aside at the same
@@ -366,7 +391,7 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     ///      enemy could run the payday in the first second, while the fund is a dollar short, and cost everyone
     ///      a week. A payday that already paid can never pay twice: `short` is false and nothing moves.
     function runPayday(uint256 id) external live(id) {
-        if (!_funds[id].fighting) revert NotFighting();
+        if (!_funds[id].fighting || !isLocked(id)) revert NotFighting();
         uint256 r = round(id);
         Payday storage p = _paydays[id][r];
         uint64 pay = _funds[id].pay;
@@ -427,7 +452,9 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
 
     /// @notice Privately check "can we last this many periods?". The number asked is encrypted too, so a "no"
     ///         stays between the organiser and the fund. Once per period, so it cannot be used to count the money.
+    /// @dev Only once gifts are locked. Otherwise an enemy could give a fortune, let the group boast, and take it back.
     function checkRunway(uint256 id, externalEuint8 periods, bytes calldata inputProof) external live(id) onlyOrganiser(id) {
+        if (!isLocked(id)) revert NotLocked();
         uint64 r = uint64(round(id));
         if (_proof[id].round == r) revert OncePerPeriod();
         uint32 count = _funds[id].memberCount;
@@ -539,6 +566,12 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
 
     function votersNow(uint256 id) public view returns (uint32) {
         return _funds[id].memberCount - _joining[id][round(id)];
+    }
+
+    /// @notice True once the first fight has begun. Gifts can no longer be taken back, only refunded at the end.
+    function isLocked(uint256 id) public view returns (bool) {
+        uint64 t = _funds[id].lockedAt;
+        return t != 0 && block.timestamp >= t;
     }
 
     function getFund(uint256 id) external view returns (Fund memory) {

@@ -2,7 +2,7 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 24 December 2026:** contract written, 42 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
+> **Status, 24 December 2026:** contract written, 48 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
 
 ## The problem
 
@@ -14,9 +14,10 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 
 - **Give** confidential dollars in one transaction. Only you can read your own total.
 - **Save first, fight later.** Paydays run only after the members vote to start, so nobody can drain the savings early.
+- **Every giver gets a way out.** The first vote to start opens a public notice of at least three days. Until it ends, any giver can take back their whole gift. A fake group has to warn everyone before it can touch a cent.
 - **Payday** sets everyone's money aside at the same moment. The fund pays all members in full or keeps the money. Nobody gains by being first.
 - **Members** learn one thing when they collect: is the next payday covered, yes or no.
-- **Show strength, if you want to.** The organiser can privately ask "can we last 6 weeks?" and publish the answer only if it helps. The contract accepts only an answer signed by Zama's key holders, so it cannot be faked.
+- **Show strength, if you want to.** The organiser can, once gifts are locked, privately ask "can we last 6 weeks?" and publish the answer only if it helps. The contract accepts only an answer signed by Zama's key holders, so it cannot be faked.
 - **The members run the list, not the organiser.** People join from their own wallet, and the founding list locks before the first gift can arrive, so every giver sees exactly who will be paid. After that, adding or removing anyone needs votes from more than half of the current members. Removing someone cancels all other open votes.
 - **Ending** takes a vote of more than half the members. What is left goes back to the givers, in proportion. Being the organiser earns no share.
 - **No stuck money.** If no member does anything for 180 days, anyone can end the fund and the givers are refunded.
@@ -35,7 +36,7 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 
 ## Loopholes
 
-[SECURITY.md](SECURITY.md) lists 17 attacks we closed, and 12 limits that remain. The biggest one: code cannot tell if a whole group is fake from the first day, so read the founding list before giving.
+[SECURITY.md](SECURITY.md) lists 19 attacks we closed, and 12 limits that remain. The biggest one: a giver who misses the notice cannot take their gift back, so read the founding list before giving.
 
 ## Run it
 

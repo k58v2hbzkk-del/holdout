@@ -11,6 +11,8 @@ Not audited. Test networks only. Every "closed" row has a test in [`test/holdout
 | The organiser lists a famous wallet, or a mistyped one | Nobody is a member until their own wallet accepts |
 | Members are thrown out until one person controls the fund | Removal needs the same vote, and someone who can vote must remain |
 | A fake group ends the fund and keeps what is left | There is no address to send it to. What is left goes back to the givers, in proportion |
+| A group that is fake from day one starts a "fight" and drains the fund | The first vote to start opens a public notice: one period, and never less than three days in real use. Until it ends, every giver can take back everything they gave |
+| A rich enemy gives a fortune, lets the group boast, then pulls it out | Strength can be checked only after the notice ends, when gifts are locked |
 | An enemy runs paydays while the group is still saving | Paydays run only after the members vote to start, and stop when they vote to stop |
 | An enemy runs the payday early, while the fund is a dollar short, to waste the week | A short payday can be run again in the same period. It can never pay twice |
 | Rushing in first when money is short | Everyone's pay is set aside at once, or nobody's is |
@@ -26,7 +28,7 @@ Not audited. Test networks only. Every "closed" row has a test in [`test/holdout
 
 ## Still open, because code cannot fix them
 
-1. **A group that is fake from day one.** If more than half of the founding wallets belong to one thief, they can start the "fight" and collect paydays. They cannot take the rest by ending the fund. Code cannot tell who owns a wallet: read the founding list and give only to people you know.
+1. **Givers who miss the warning.** A group that is fake from day one must announce its "fight" and wait before it can touch anything, but a giver who does not look during the notice can still lose money. So can someone who gives after the fight has begun. Code cannot tell who owns a wallet: read the founding list before giving.
 2. **A majority that turns.** If more than half of the members are bribed, they can stop or end the fight. Givers are still refunded.
 3. **Turning ordinary dollars into confidential ones is public.** Someone who converts $5,000 and gives straight away can be guessed.
 4. **What goes out can be estimated** from the member list, the pay and the dates. What came in, and so what is left, stays hidden.
