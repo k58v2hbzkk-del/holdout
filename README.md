@@ -17,8 +17,8 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 - **Payday** sets everyone's money aside at the same moment. The fund pays all members in full or keeps the money. Nobody gains by being first.
 - **Members** learn one thing when they collect: is the next payday covered, yes or no.
 - **Show strength, if you want to.** The organiser can privately ask "can we last 6 weeks?" and publish the answer only if it helps. The contract accepts only an answer signed by Zama's key holders, so it cannot be faked.
-- **The members run the list, not the organiser.** People join from their own wallet, and the founding list locks before the first gift can arrive, so every giver sees exactly who will be paid. After that, adding or removing anyone needs votes from more than half of the current members. Any change cancels all other open votes.
-- **Ending** takes a vote of more than half the members. What is left goes back to the givers, in proportion. The organiser gets nothing.
+- **The members run the list, not the organiser.** People join from their own wallet, and the founding list locks before the first gift can arrive, so every giver sees exactly who will be paid. After that, adding or removing anyone needs votes from more than half of the current members. Removing someone cancels all other open votes.
+- **Ending** takes a vote of more than half the members. What is left goes back to the givers, in proportion. Being the organiser earns no share.
 - **No stuck money.** If no member does anything for 180 days, anyone can end the fund and the givers are refunded.
 
 ## What stays encrypted, and who can decrypt it
