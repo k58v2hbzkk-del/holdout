@@ -2,7 +2,7 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 24 December 2026:** contract written, 31 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
+> **Status, 24 December 2026:** contract written, 42 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
 
 ## The problem
 
@@ -13,17 +13,19 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 ## What it does
 
 - **Give** confidential dollars in one transaction. Only you can read your own total.
+- **Save first, fight later.** Paydays run only after the members vote to start, so nobody can drain the savings early.
 - **Payday** sets everyone's money aside at the same moment. The fund pays all members in full or keeps the money. Nobody gains by being first.
 - **Members** learn one thing when they collect: is the next payday covered, yes or no.
 - **Show strength, if you want to.** The organiser can privately ask "can we last 6 weeks?" and publish the answer only if it helps. The contract accepts only an answer signed by Zama's key holders, so it cannot be faked.
-- **The members run the list, not the organiser.** The founding list locks before the first gift can arrive, so every giver sees exactly who will be paid. After that, adding or removing anyone needs votes from more than half of the current members. Any change cancels all other open votes.
-- **Ending** takes a vote of more than half the members. What is left goes to the address named when the fund was created.
+- **The members run the list, not the organiser.** People join from their own wallet, and the founding list locks before the first gift can arrive, so every giver sees exactly who will be paid. After that, adding or removing anyone needs votes from more than half of the current members. Any change cancels all other open votes.
+- **Ending** takes a vote of more than half the members. What is left goes back to the givers, in proportion. The organiser gets nothing.
+- **No stuck money.** If no member does anything for 180 days, anyone can end the fund and the givers are refunded.
 
 ## What stays encrypted, and who can decrypt it
 
 | Data | Who can decrypt it |
 |---|---|
-| Amount left in the fund | **Nobody.** No address is ever given permission |
+| Amount left in the fund | **Nobody while the fund runs.** Everyone once it has ended, so refunds can be checked |
 | What one person gave | That person |
 | Is the next payday covered? | Members who collected this payday |
 | "Can we last N periods?" and the N that was asked | The organiser, once per period. Everyone, if the organiser publishes it |
@@ -31,15 +33,9 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 
 **Public:** wallet addresses, who gave and when, the member list, pay per member, and the payday schedule.
 
-## What it does not protect
+## Loopholes
 
-- Turning ordinary dollars into confidential ones is public. A giver who converts $5,000 and gives straight away can be guessed.
-- A group that is crooked from the first day. If more than half of the founding wallets are fake, the votes are fake too. Code cannot tell who owns a wallet, so read the founding list before giving.
-- Lost wallets. If half or more of the members lose their keys, no vote can pass, though paydays still run for the rest.
-- Total payouts can be estimated from the member list. What came in, and so what is left, cannot be read.
-- A member can tell the other side that the next payday is not covered. That is one payday of warning, not a count.
-- The organiser learns one yes or no each period, so over many periods they can narrow down how long the money lasts.
-- Privacy depends on Zama's network and key holders.
+[SECURITY.md](SECURITY.md) lists 17 attacks we closed, and 12 limits that remain. The biggest one: code cannot tell if a whole group is fake from the first day, so read the founding list before giving.
 
 ## Run it
 
@@ -48,7 +44,7 @@ npm install
 npm test
 ```
 
-The tests use Zama's local mock of its network and OpenZeppelin's ERC-7984 token. They include trying to read the balance from every role, lying about strength, giving money that is not there, racing for the last dollars, stealing across funds, a crooked organiser adding fake wallets or throwing honest members out, and 200 random steps that must account for every dollar.
+The tests use Zama's local mock of its network and OpenZeppelin's ERC-7984 token. They play the boss, a spy, a crooked organiser, a fake group and a late giver, and finish with 200 random steps that must account for every dollar.
 
 ## Built with
 
