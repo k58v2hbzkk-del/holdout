@@ -200,7 +200,7 @@ function FundPage({ id, t, beat }: { id: bigint; t: Tools; beat: number }) {
   return <div class="fund">
     <header><div><p class="soft">Fund {f.id} · {f.ended ? 'Ended' : f.fighting ? (f.locked ? 'Paydays are on' : 'Starting soon') : f.open ? 'Saving' : 'Getting ready'}</p><h1>{f.name}</h1>
       <p class="lead">{usd(f.pay)} for each member, every {every(f.period)}</p></div><img class="ball" src="./ball.webp" alt="" /></header>
-    <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Hidden big />}<small>{f.settled ? 'Opened because the fund has ended.' : 'Nobody can see this. Not the organiser, not us.'}</small></div>
+    <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Hidden big />}<small>{f.settled ? 'Opened because the fund has ended.' : f.ended ? 'The fund has ended, so this can be opened now.' : 'Nobody can see this. Not the organiser, not us.'}</small></div>
     <Next {...p} allowed={allowed} unlock={unlock} />
     {f.open && !f.ended && <Give {...p} />}
     {!f.open && !f.ended && <section><h2>Give</h2><p class="soft">{!boss ? 'Giving starts once the organiser locks the member list.' : f.count ? 'Giving starts when you tap “Lock the list and open” above.' : 'Giving starts after somebody joins and you lock the list.'}</p></section>}
@@ -318,7 +318,7 @@ const TITLE = ['Invite', 'Remove', 'Start the paydays', 'Stop the paydays', 'End
 function Votes({ f, t, id, mePerson, boss }: P) {
   const [ask, setAsk] = useState<number>(), [text, setText] = useState('');
   const may = !f.ended && (mePerson?.votes || boss), l = readList(text);
-  const put = async (kind: number, who: Address[] = []) => { if (await t.run('Asking the members. Approve it in your wallet…', async () => { await t.tx(call('propose', id, kind, who)); return 'Done. It passes when more than half say yes.'; })) { setAsk(undefined); setText(''); } };
+  const put = async (kind: number, who: Address[] = []) => { if (await t.run('Asking the members. Approve it in your wallet…', async () => { await t.tx(call('propose', id, kind, who)); return f.voters === 1 ? 'Done. Yours is the only vote, so it passed.' : 'Done. It passes when more than half say yes.'; })) { setAsk(undefined); setText(''); } };
   const line = (v: Vote) => <li class="vote"><div><b>{TITLE[v.kind]} {v.who.map(short).join(', ')}</b><small>{v.done ? 'Passed' : v.open ? `${v.yes} yes, needs ${needed(f)}` : 'Closed'}</small></div>
     {v.open && mePerson?.votes && !v.mine && <button class="second" disabled={t.busy} onClick={() => t.run('Sending your vote. Approve it in your wallet…', async () => { await t.tx(call('vote', id, BigInt(v.id))); return 'You voted yes.'; })}>Vote yes</button>}</li>;
   return <section><h2>Votes</h2>{f.votes.length ? <ul class="list">{f.votes.map(line)}</ul> : <p class="soft">No votes yet.</p>}
@@ -343,9 +343,9 @@ function Strength({ f, t, id, open, allowed, unlock }: P & { allowed: boolean; u
     {!fresh && <form class="inline" onSubmit={(e) => { e.preventDefault(); void t.run('Hiding your question…', async (say) => {
       const [h, proof] = await lock(await t.zama(), BigInt(val), 'euint8', HOLDOUT, t.me!.who);
       say('Ready. Approve it in your wallet…'); await t.tx(call('checkRunway', id, h, proof)); return 'Asked. The answer opens below for you only.';
-    }); }}><input id="runway" inputMode="numeric" aria-label="Paydays to check" value={n} onInput={(e) => setN(e.currentTarget.value)} /><button class="second" disabled={t.busy || !(val >= 1 && val <= 255)}>Can we last {n || '…'} paydays?</button></form>}
+    }); }}><input id="runway" inputMode="numeric" aria-label="Paydays to check" value={n} onInput={(e) => setN(e.currentTarget.value)} /><button class="second" disabled={t.busy || !(val >= 1 && val <= 255)}>Can we last {n || '…'} payday{val === 1 ? '' : 's'}?</button></form>}
     {fresh && ans === undefined && !allowed && <button class="second" disabled={t.busy} onClick={unlock}>Open the answer</button>}
-    {fresh && <p>Your private answer: {ans === undefined ? <Hidden /> : ans ? <b class="gold">Yes, {String(ans)} paydays or more</b> : <b>No. Only you know.</b>}</p>}
+    {fresh && <p>Your private answer: {ans === undefined ? <Hidden /> : ans ? <b class="gold">Yes, {String(ans)} payday{Number(ans) === 1 ? '' : 's'} or more</b> : <b>No. Only you know.</b>}</p>}
     {fresh && !q.published && !!ans && <button class="main" disabled={t.busy} onClick={() => t.run('Publishing the yes. Approve it in your wallet…', async () => { await t.tx(call('publishRunway', id)); return 'Published. One more step: write the proof.'; })}>Publish the yes</button>}
     {q.published && !q.recorded && <button class="main" disabled={t.busy} onClick={() => t.run('Getting the signed proof…', async (say) => {
       const r = await patiently(async () => (await t.zama()).decryption.decryptPublicValues([q.shown]));
