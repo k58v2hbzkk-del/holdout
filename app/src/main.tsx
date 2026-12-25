@@ -11,6 +11,8 @@ import { KIND, balanceHandle, chainClock, has, myFunds, readFund, type Fund, typ
 import { allowReading, lock, mayRead, openZama, patiently } from './private';
 import { every, explain, plain, readList, short, toUsd, usd } from './words';
 import { Practice } from './practice';
+import { Crack, Judges, Keep } from './proof';
+import { CHALLENGE, findChallenge, isChallenge } from './evidence';
 
 type Me = { who: Address; provider: EIP1193Provider };
 type Note = { text: string; bad?: boolean; busy?: boolean };
@@ -77,12 +79,13 @@ function App() {
     tx: (w) => send(me!.provider, me!.who, w), zama: () => openZama(me!.provider, me!.who),
   };
 
-  const id = /^#\/f\/(\d+)$/.exec(hash)?.[1];
+  const id = /^#\/f\/(\d+)$/.exec(hash)?.[1], crack = /^#\/crack(?:\/(\d+))?$/.exec(hash);
+  const quietPage = hash === '#/try' || hash === '#/judges' || hash === '#/keep' || !!crack;
   return <>
     <nav><a class="mark" href="../"><Logo />Holdout</a>
-      {hash !== '#/try' && (me ? <span class="pill on">{short(me.who)}</span> : <button class="pill" onClick={connect}>Connect wallet</button>)}</nav>
-    <main>{hash === '#/try' ? <Practice /> : id ? <FundPage key={id} id={BigInt(id)} t={tools} beat={beat} /> : hash === '#/new' ? <NewFund t={tools} /> : <Home t={tools} beat={beat} />}</main>
-    <footer>{REHEARSAL ? 'Rehearsal on this computer. ' : 'BNB testnet. Test money only, not audited. '}<a href="https://github.com/k58v2hbzkk-del/holdout/blob/main/SECURITY.md" target="_blank" rel="noreferrer">What it can and can’t protect</a></footer>
+      {!quietPage && (me ? <span class="pill on">{short(me.who)}</span> : <button class="pill" onClick={connect}>Connect wallet</button>)}</nav>
+    <main>{hash === '#/try' ? <Practice /> : id ? <FundPage key={id} id={BigInt(id)} t={tools} beat={beat} /> : crack ? <Crack key={hash} fixed={crack[1] ? Number(crack[1]) : undefined} /> : hash === '#/judges' ? <Judges /> : hash === '#/keep' ? <Keep /> : hash === '#/new' || hash === '#/new/crack' ? <NewFund key={hash} t={tools} challenge={hash === '#/new/crack'} /> : <Home t={tools} beat={beat} />}</main>
+    <footer>{REHEARSAL ? 'Rehearsal on this computer. ' : 'BNB testnet. Test money only, not audited. '}<a href="https://github.com/k58v2hbzkk-del/holdout/blob/main/SECURITY.md" target="_blank" rel="noreferrer">What it can and can’t protect</a> · <a href="#/judges">Check it yourself</a></footer>
     {choose && <div class="veil" onClick={() => setChoose(undefined)}><div class="sheet" onClick={(e) => e.stopPropagation()}>
       {choose.length ? <><h2>Pick a wallet</h2>{choose.map((w) => <button class="line" onClick={() => use(w)}>{w.icon && <img src={w.icon} alt="" />}{w.name}</button>)}</> : <NoWallet />}
       <button class="quiet" onClick={() => setChoose(undefined)}>Close</button></div></div>}
@@ -101,13 +104,15 @@ function NoWallet() {
 
 function Home({ t, beat }: { t: Tools; beat: number }) {
   const [mine, setMine] = useState<Awaited<ReturnType<typeof myFunds>>>();
-  const [num, setNum] = useState('');
+  const [num, setNum] = useState(''), [game, setGame] = useState<number | null>(null);
+  useEffect(() => { findChallenge().then(setGame).catch(() => {}); }, []);
   useEffect(() => { if (t.me) myFunds(t.me.who).then(setMine).catch(() => {}); else setMine(undefined); }, [t.me?.who, beat]);
   return <div class="home">
     <img class="ball" src="./ball.webp" alt="" />
     <h1>A group fund <em>with a hidden balance.</em></h1>
     <p class="lead">Save together, vote together, get paid together. Nobody can see how much is left.</p>
     <div class="acts"><button class="main" onClick={() => (t.me ? go('#/new') : t.connect())}>Start a fund</button><a class="second" href="#/try">Try it in a minute</a></div>
+    {game && <section><a class="line" href="#/crack"><span><b>Guess what’s inside</b><small>One locked fund. Everyone can look, nobody can see.</small></span><span class="gold">Play</span></a></section>}
     {t.me && <TestMoney t={t} beat={beat} />}
     {t.me && <section><h2>Your funds</h2>
       {!mine ? <p class="soft">Looking…</p> : mine.length ? mine.map((f) => <a class="line" href={`#/f/${f.id}`}><span><b>{f.name}</b><small>{f.role}</small></span><span class="soft">{f.state}</span></a>)
@@ -137,8 +142,8 @@ function TestMoney({ t, beat }: { t: Tools; beat: number }) {
 }
 
 const PERIODS: [number, string][] = [[120, '2 minutes, to try it'], [600, '10 minutes, to test with friends'], [86400, 'Every day'], [604800, 'Every week']];
-function NewFund({ t }: { t: Tools }) {
-  const [name, setName] = useState(''), [pay, setPay] = useState('500'), [period, setPeriod] = useState(120);
+function NewFund({ t, challenge }: { t: Tools; challenge?: boolean }) {
+  const [name, setName] = useState(challenge ? CHALLENGE : ''), [pay, setPay] = useState('500'), [period, setPeriod] = useState(challenge ? 86400 : 120);
   if (!t.me) return <div class="narrow"><h1>Start a fund</h1><p class="lead">Connect a wallet first.</p><button class="main" onClick={t.connect}>Connect wallet</button></div>;
   const make = (e: Event) => { e.preventDefault(); void t.run('Creating your fund. Approve it in your wallet…', async () => {
     const before = (await pub.readContract({ address: HOLDOUT, abi, functionName: 'fundCount' })) as bigint;
@@ -206,6 +211,7 @@ function FundPage({ id, t, beat }: { id: bigint; t: Tools; beat: number }) {
     {f.fighting && f.locked && <Pays {...p} />}
     {boss && f.locked && !f.ended && <Strength {...p} allowed={allowed} unlock={unlock} />}
     {f.proof.recorded && <section class="proved"><h2>{f.proof.periods ? `Proved: could last ${f.proof.periods} more payday${f.proof.periods === 1 ? '' : 's'} or longer` : 'The organiser published a “no”'}</h2><p class="soft">Checked in payday period {f.proof.round}. Signed by Zama’s network, so it can’t be faked.</p></section>}
+    {isChallenge(f.name) && f.open && <section class="share"><p>This is a guessing game. Send people here.</p><a class="second" href={`#/crack/${f.id}`}>Open the game</a></section>}
     <Share id={f.id} />
   </div>;
 }
@@ -268,7 +274,7 @@ function Next({ f, t, id, mePerson, boss, open, allowed, unlock }: P & { allowed
 }
 
 function Give({ f, t, id }: P) {
-  const [amount, setAmount] = useState(''), [hold, setHold] = useState(true);
+  const [amount, setAmount] = useState(''), [hold, setHold] = useState(!isChallenge(f.name));
   const n = toUsd(amount);
   const give = (e: Event) => { e.preventDefault(); if (!t.me) return t.connect(); void t.run('Hiding the amount on your phone. The first time can take a minute…', async (say) => {
     const z = await t.zama();

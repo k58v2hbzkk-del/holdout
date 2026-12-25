@@ -2,11 +2,24 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 25 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try). 55 local tests pass. On 25 December 2026 fund 1 ran on BNB testnet from a phone wallet: create, join, open, an encrypted gift, a vote, a payday, collecting pay, and the private yes/no answer. That was one wallet. Ending a fund with refunds, held gifts and the published proof have so far been run only on a local chain, with four wallets. Not audited. Test networks only.
+> **Status, 25 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try) · [**check it yourself**](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). 55 local tests pass. On 25 December 2026 fund 1 ran on BNB testnet from a phone wallet: create, join, open, an encrypted gift, a vote, a payday, collecting pay, and the private yes/no answer. That was one wallet. Ending a fund with refunds, held gifts and the published proof have so far been run only on a local chain, with four wallets. Not audited. Test networks only.
 >
 > Live on BNB Smart Chain Testnet at [`0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E`](https://testnet.bscscan.com/address/0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E). An earlier version without the member list is at [`0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF`](https://testnet.bscscan.com/address/0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF).
 >
 > The test copy uses short waits so a whole fight can be tried in minutes: paydays can be 60 seconds apart, and the notice before the first fight can be 2 minutes.
+
+## Check it yourself
+
+| Zama track asks for | Where to check it |
+|---|---|
+| A real use | [The problem](#the-problem), then [one minute of practice](https://k58v2hbzkk-del.github.io/holdout/app/#/try). No wallet |
+| What stays hidden, and who can open it | [Read live from Zama's permission list](https://k58v2hbzkk-del.github.io/holdout/app/#/judges), and [the table below](#what-stays-encrypted-and-who-can-decrypt-it) |
+| It works end to end | [A list the contract fills in by itself](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). Steps that have not run on testnet say so |
+| Is it ready for real money? | No. [20 attacks closed, 12 limits left](SECURITY.md), 55 tests, no audit |
+
+After `npx hardhat build`, `node scripts/make-source.mjs` checks that `contracts/Holdout.sol` compiles to exactly the bytes in the [deploy page](docs/deploy.html) that put the live contract on testnet. It stops with an error if they differ.
+
+**The open challenge.** When the builder's fund named "Crack this fund" is open, [this page](https://k58v2hbzkk-del.github.io/holdout/app/#/crack) shows everything the public can see about it and takes guesses. The real total opens when that fund ends.
 
 ## The problem
 
