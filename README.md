@@ -17,9 +17,41 @@
 | It works end to end | [A list the contract fills in by itself](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). Steps that have not run on testnet say so |
 | Is it ready for real money? | No. [20 attacks closed, 12 limits left](SECURITY.md), 55 tests, no audit |
 
-After `npx hardhat build`, `node scripts/make-source.mjs` checks that `contracts/Holdout.sol` compiles to exactly the bytes in the [deploy page](docs/deploy.html) that put the live contract on testnet. It stops with an error if they differ.
+**The live code is this code.** [Sourcify](https://repo.sourcify.dev/97/0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E) rebuilt the contract from this source on 25 December 2026 and reported an exact match. After `npx hardhat build`, `node scripts/make-source.mjs` checks that `contracts/Holdout.sol` compiles to exactly the bytes in the [deploy page](docs/deploy.html) that put the live contract on testnet. It stops with an error if they differ.
 
 **The open challenge.** When the builder's fund named "Crack this fund" is open, [this page](https://k58v2hbzkk-del.github.io/holdout/app/#/crack) shows everything the public can see about it and takes guesses. The real total opens when that fund ends.
+
+<details>
+<summary><b>22 real transactions from 25 December 2026</b></summary>
+
+All from one wallet on BNB testnet. Times are UTC.
+
+| Time | Fund | What happened | Transaction |
+|---|---|---|---|
+| 11:40 | 1 | Fund started | [`0x67642d1b…`](https://testnet.bscscan.com/tx/0x67642d1b161f3d1dfef53237a3a8100163dc793baf8415958600004ccaf1146a) |
+| 11:40 | 1 | Member invited | [`0x511a34af…`](https://testnet.bscscan.com/tx/0x511a34af34b340a1c8e56d1b003c42ab5f68c6ca15b68bbd968d5bafec85d7b4) |
+| 11:40 | 1 | Member joined | [`0x46059551…`](https://testnet.bscscan.com/tx/0x46059551c44299d5a3a40878decf9d9c42185231d7e6bfc9171d526101c8aa11) |
+| 11:43 | 1 | Member list locked | [`0x457f298c…`](https://testnet.bscscan.com/tx/0x457f298c1af4ad8772df2f1460815f7b3b77f97b4019e58f7caf9f64b00a3f19) |
+| 11:47 | 1 | Hidden gift given | [`0x326e900e…`](https://testnet.bscscan.com/tx/0x326e900e4801e3da9d21b1537ec8b19000770ff4a38495226545235cd49c473d) |
+| 11:48 | 1 | Vote passed, paydays begin | [`0x5d00bf9d…`](https://testnet.bscscan.com/tx/0x5d00bf9d3731368b7fdfbd1e689c5d5a64ea71c40bb53f13358b7cbf3d0cd268) |
+| 11:51 | 1 | Payday run | [`0x50b4c916…`](https://testnet.bscscan.com/tx/0x50b4c916b37acc08112fb9f4d26fd04b528cc1c3be870a0a3725f347b7c1a92e) |
+| 11:52 | 1 | Pay collected | [`0xa084eec8…`](https://testnet.bscscan.com/tx/0xa084eec846c8448de490b11b0bbd93d51becc5bcfdb874f9115dd6c11dd070e3) |
+| 12:11 | 1 | Gift held back | [`0x2b84d64a…`](https://testnet.bscscan.com/tx/0x2b84d64a9b41051d4dcf5232c07d762d16b65181e5629d9aaed24faafe51da9b) |
+| 12:12 | 1 | Held money released | [`0xe9cf66ed…`](https://testnet.bscscan.com/tx/0xe9cf66ed2d3233c520cfe0e3ada3c75af7b4604ce7a234ed877133a58de03cc6) |
+| 12:12 | 1 | Held money taken back | [`0x04f27332…`](https://testnet.bscscan.com/tx/0x04f273324d205915999a1d99901fff350dddb9f8b661108c06e1aa87bd8a18b9) |
+| 12:13 | 1 | Strength asked in private | [`0x9d926019…`](https://testnet.bscscan.com/tx/0x9d92601972f31053f0f4e1660d39b4d0eaef59c7d94a8362e124bf7f1927e9f1) |
+| 12:14 | 1 | Strength answer published | [`0x22640364…`](https://testnet.bscscan.com/tx/0x226403645fc42578d7b83d14326f086fde6e1372f1995f4c45e20ea0395c308a) |
+| 12:14 | 1 | Strength proved | [`0x3a044a94…`](https://testnet.bscscan.com/tx/0x3a044a944cec96ad5b5f1bac09c6cb2d3077fe37827cca2ab6f4a0bd37e591df) |
+| 12:15 | 1 | Fund ended | [`0x7dc12f82…`](https://testnet.bscscan.com/tx/0x7dc12f82ba1ecac8ffe91ccb3e26797cdc4d9964945cefb83918ac27f0422e9b) |
+| 12:16 | 1 | Signed totals opened | [`0xad9d1ce6…`](https://testnet.bscscan.com/tx/0xad9d1ce634f098effb07f128026653d78239f4809b9f7e5748545d94134bcf0f) |
+| 12:16 | 1 | Share sent back | [`0x34b3433e…`](https://testnet.bscscan.com/tx/0x34b3433e82d9e77799612d7672965dd2ad45e7acb6135e321c0a91dc24a1823c) |
+| 12:17 | 2 | Fund started | [`0x16f3b67e…`](https://testnet.bscscan.com/tx/0x16f3b67e70ca8b3f1da6afb74f245ada262ed8b9472401c6e234047176fcdc19) |
+| 12:18 | 2 | Member invited | [`0x32ad4451…`](https://testnet.bscscan.com/tx/0x32ad4451232860e8f6e7ac5876fcef5d02b2a8f626d971368d2fc9f647eda7fd) |
+| 12:18 | 2 | Member joined | [`0x294243d9…`](https://testnet.bscscan.com/tx/0x294243d9e56eb7593faf6a1155b1ceb5cca1e1d503e6c8db627515d31839bed2) |
+| 12:18 | 2 | Member list locked | [`0x16e7300e…`](https://testnet.bscscan.com/tx/0x16e7300e296883369e1e3df1c424b02401995636cb932bb32afc182dac9b1209) |
+| 12:20 | 2 | Hidden gift given | [`0x653fde5a…`](https://testnet.bscscan.com/tx/0x653fde5a86c96b4aff5f1738f91fbe148cc3ebadf0dd93ba2519a002cd817029) |
+
+</details>
 
 ## The problem
 

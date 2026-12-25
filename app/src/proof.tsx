@@ -77,10 +77,11 @@ export function Judges() {
       <dl><div><dt>Funds started</dt><dd><b>{s.funds}</b></dd></div><div><dt>Different wallets that joined</dt><dd><b>{s.people}</b></dd></div><div><dt>Paydays run</dt><dd><b>{s.paydays}</b></dd></div></dl>
       <p class="soft">Test wallets count too, so this isn’t a user count.</p></>}</section>
     {s && <section><h2>What has worked for real</h2><ul class="list">{STEPS.map(([k, w]) => <li><span>{w}</span>{s.did[k] ? <a class="gold" href={`#/f/${s.did[k]}`}>Done in fund {s.did[k]}</a> : <span class="soft">Not on testnet yet</span>}</li>)}</ul><p class="soft">This list fills itself in from the contract’s own records. We can’t tick a box by hand.</p></section>}
-    {list.length > 0 && <section><h2>The receipts</h2><ul class="list">{list.map((r) => <li><span><b>{r.what}</b><small>Fund {r.fund} · {r.at}</small></span><Out to={`${EXPLORER}/tx/${r.tx}`}>{short(r.tx)}</Out></li>)}</ul></section>}
+    {list.length > 0 && <section><h2>{list.length} receipts</h2><p class="soft">Every action we ran on the contract, one real transaction each. Two of them carry numbers signed by Zama’s key holders.</p><details><summary>See all {list.length}</summary><ul class="list">{list.map((r) => <li><span><b>{r.what}</b><small>Fund {r.fund} · {r.at}</small></span><Out to={`${EXPLORER}/tx/${r.tx}`}>{short(r.tx)}</Out></li>)}</ul></details></section>}
     <section><h2>Read the code</h2><ul class="list">
       <li><span>The live contract</span><Out to={`${EXPLORER}/address/${HOLDOUT}`}>{short(HOLDOUT)}</Out></li>
       <li><span>The private dollars it uses</span><Out to={`${EXPLORER}/address/${TOKEN}`}>{short(TOKEN)}</Out></li>
+      <li><span>Independent check that this code is the live code</span><Out to={`https://repo.sourcify.dev/${chain.id}/${HOLDOUT}`}>Exact match</Out></li>
       <li><span>Contract source</span><Out to={`${REPO}/blob/main/contracts/Holdout.sol`}>One file</Out></li>
       <li><span>55 tests, with the attacks we tried</span><Out to={`${REPO}/blob/main/test/holdout.ts`}>Tests</Out></li>
       <li><span>What it can’t protect you from</span><Out to={`${REPO}/blob/main/SECURITY.md`}>12 limits</Out></li></ul></section></div>;
@@ -107,7 +108,8 @@ async function collect(say: (t: string) => void): Promise<Run[]> {
       }
       const blocks = [...new Set(logs.map((l) => l.blockNumber as bigint))], times = new Map<bigint, string>();
       for (let i = 0; i < blocks.length; i += 8) await Promise.all(blocks.slice(i, i + 8).map(async (n) => { const t = await c.getBlock({ blockNumber: n }); times.set(n, new Date(Number(t.timestamp) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'); }));
-      return logs.map((l) => { const d: any = decodeEventLog({ abi, data: l.data, topics: l.topics }); return { what: NAMES[d.eventName] ?? d.eventName, fund: Number(d.args.fund), tx: l.transactionHash as Hex, at: times.get(l.blockNumber)! }; });
+      const rows = logs.map((l) => { const d: any = decodeEventLog({ abi, data: l.data, topics: l.topics }); return { what: NAMES[d.eventName] ?? d.eventName, fund: Number(d.args.fund), tx: l.transactionHash as Hex, at: times.get(l.blockNumber)! }; }).filter((x) => x.fund > 0);
+      return [...new Map(rows.map((x) => [x.tx, x])).values()];
     } catch (e) { why = e; console.warn(url, e); }
   }
   throw why;
