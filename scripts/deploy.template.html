@@ -35,6 +35,7 @@ a{color:#E6B54A}
 </dl>
 <button id="connect" type="button">Connect wallet</button>
 <button id="deploy" type="button" hidden>Put it live</button>
+<button id="fresh" type="button" class="plain" hidden>Wallet says RPC error? Tap here</button>
 <button id="copy" type="button" class="plain" hidden>Copy the address</button>
 <div id="msg" role="status" aria-live="polite"></div>
 </main>
@@ -48,16 +49,16 @@ const bnb = (wei) => { const s = wei.toString().padStart(19, '0'); return (s.sli
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const ask = (method, params = []) => window.ethereum.request({ method, params });
-let me, live;
+let me, live, limit, rate;
+const NET = { chainId: CHAIN, chainName: 'BNB Smart Chain Testnet', nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
+  rpcUrls: ['https://bsc-testnet-dataseed.bnbchain.org', 'https://bsc-testnet.bnbchain.org'], blockExplorerUrls: ['https://testnet.bscscan.com'] };
 
 async function useTestnet() {
   if (await ask('eth_chainId') === CHAIN) return;
   try { await ask('wallet_switchEthereumChain', [{ chainId: CHAIN }]); }
   catch (e) {
     if (e.code === 4001) throw e;
-    await ask('wallet_addEthereumChain', [{ chainId: CHAIN, chainName: 'BNB Smart Chain Testnet',
-      nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
-      rpcUrls: ['https://data-seed-prebsc-1-s1.bnbchain.org:8545'], blockExplorerUrls: ['https://testnet.bscscan.com'] }]);
+    await ask('wallet_addEthereumChain', [NET]);
   }
   if (await ask('eth_chainId') !== CHAIN) throw new Error('Your wallet is not on BNB Smart Chain Testnet. Switch it in the wallet, then try again.');
 }
@@ -83,9 +84,10 @@ async function price() {
   const [gas, fee] = await Promise.all([
     ask('eth_estimateGas', [{ from: me, data: DATA }]).then(BigInt).catch(() => __GAS__n),
     ask('eth_gasPrice').then(BigInt)]);
+  limit = gas * 11n / 10n; rate = fee; // sent with the transaction, so the wallet does not have to work them out
   const need = gas * fee * 12n / 10n; // a little extra, in case the price moves
   $('need').textContent = 'about ' + bnb(need);
-  $('deploy').hidden = have < need;
+  $('deploy').hidden = $('fresh').hidden = have < need;
   say(have < need ? 'Not enough test BNB yet. Get ' + bnb(need - have) + ' more, then tap Check again.' : 'Ready. Tap Put it live, then approve in your wallet.');
 }
 
@@ -94,7 +96,7 @@ async function deploy() {
   try {
     await useTestnet();
     say('Approve it in your wallet…');
-    const tx = await ask('eth_sendTransaction', [{ from: me, data: DATA }]);
+    const tx = await ask('eth_sendTransaction', [{ from: me, data: DATA, value: '0x0', gas: '0x' + limit.toString(16), gasPrice: '0x' + rate.toString(16) }]);
     save('holdout-tx', tx);
     await wait(tx);
   } catch (e) { say(e.code === 4001 ? 'You said no in the wallet. Nothing was sent.' : 'It did not go through: ' + (e.message || e)); }
@@ -108,7 +110,7 @@ async function wait(tx) {
     if (r && r.status === '0x1') {
       const t = await ask('eth_call', [{ to: r.contractAddress, data: '0xfc0c546a' }, 'latest']).catch(() => '');
       live = r.contractAddress;
-      $('connect').hidden = $('deploy').hidden = true; $('copy').hidden = false;
+      $('connect').hidden = $('deploy').hidden = $('fresh').hidden = true; $('copy').hidden = false;
       say((String(t).toLowerCase().endsWith(TOKEN.slice(2)) ? 'It is live. Send this address to Claude: ' : 'It is live, but the check of its token did not answer. Send this address to Claude: ') + live);
       link('See it on BscScan', 'https://testnet.bscscan.com/address/' + live);
       return;
@@ -119,7 +121,11 @@ async function wait(tx) {
   say('Still waiting. Open this page again in a few minutes. Do not send it twice.');
 }
 
-$('connect').onclick = connect; $('deploy').onclick = deploy;
+async function fresh() {
+  try { say('Approve the new connection in your wallet…'); await ask('wallet_addEthereumChain', [NET]); await useTestnet(); await price(); }
+  catch (e) { say('Your wallet did not accept the new connection: ' + (e.message || e)); }
+}
+$('fresh').onclick = fresh; $('connect').onclick = connect; $('deploy').onclick = deploy;
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(live); $('copy').textContent = 'Copied'; } catch { say(live); } };
 </script>
 </body>
