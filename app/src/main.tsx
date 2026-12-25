@@ -197,6 +197,8 @@ function FundPage({ id, t, beat }: { id: bigint; t: Tools; beat: number }) {
     <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Hidden big />}<small>{f.settled ? 'Opened because the fund has ended.' : 'Nobody can see this. Not the organiser, not us.'}</small></div>
     <Next {...p} allowed={allowed} unlock={unlock} />
     {f.open && !f.ended && <Give {...p} />}
+    {!f.open && !f.ended && <section><h2>Give</h2><p class="soft">{!boss ? 'Giving starts once the organiser locks the member list.' : f.count ? 'Giving starts when you tap “Lock the list and open” above.' : 'Giving starts after somebody joins and you lock the list.'}</p></section>}
+    {t.me && bal !== undefined && !has(bal) && !f.ended && <TestMoney t={t} beat={beat} />}
     {me && <Mine {...p} allowed={allowed} unlock={unlock} bal={bal} />}
     <People {...p} />
     {f.open && <Votes {...p} />}
