@@ -44,6 +44,7 @@ function App() {
     const b = setInterval(() => { if (!document.hidden) setBeat((n) => n + 1); }, 9000);
     return () => { removeEventListener('hashchange', h); clearInterval(a); clearInterval(b); };
   }, []);
+  useEffect(() => { if (!note || note.busy || note.bad) return; const c = setTimeout(() => setNote(undefined), 7000); return () => clearTimeout(c); }, [note]);
   useEffect(() => { chainClock().then(setSkew).catch(() => {}); }, [beat]);
 
   const use = async (w: Wallet) => {
@@ -255,9 +256,10 @@ function Next({ f, t, id, mePerson, boss, open, allowed, unlock }: P & { allowed
     return <Panel title="Saving up"><p>{f.count} member{f.count === 1 ? '' : 's'} so far. Paydays start when they vote for it.</p></Panel>;
   }
   if (!f.locked) return <Panel title={`Paydays start in ${plain(f.lockedAt - t.now)}`}><p>This is the warning period. If you gave money and don’t trust this, take it back now.</p></Panel>;
-  if (!cur.opened) return <Panel title="It’s payday"><p>Anyone can press this. It pays every member in full, or nobody.</p><button class="main" disabled={t.busy || !t.me} onClick={() => doIt('Running payday.', call('runPayday', id), 'Payday is open. Members can collect.')}>Run payday</button></Panel>;
+  const last = f.pays.find((p) => p.round < cur.round && has(p.covered) && open[p.covered] !== undefined);
+  if (!cur.opened) return <Panel title="It’s payday">{last && <p>Your last answer was <b>{open[last.covered] ? 'yes, this one is covered' : 'no, this one may be short'}</b>.</p>}<p>Anyone can press this. It pays every member in full, or nobody.</p><button class="main" disabled={t.busy || !t.me} onClick={() => doIt('Running payday.', call('runPayday', id), 'Payday is open. Members can collect.')}>Run payday</button></Panel>;
   const due = f.pays.find((p) => p.due);
-  if (due) return <Panel title={due.round === cur.round ? 'Your pay is ready' : 'You have pay waiting'}><p>Collect it, and you’ll also learn if the next payday is covered.</p><button class="main" disabled={t.busy} onClick={() => doIt('Collecting your pay.', call('claim', id, BigInt(due.round)), 'Collected. If your balance didn’t go up, the fund was short this time.')}>Collect {usd(f.pay)}</button></Panel>;
+  if (due) return <Panel title={due.round === cur.round ? 'Your pay is ready' : 'You have pay waiting'}><p>Collect it, and you’ll also learn if the next payday is covered.</p><button class="main" disabled={t.busy} onClick={() => doIt('Collecting your pay.', call('claim', id, BigInt(due.round)), 'Collected. Your balance shows the pay once the network catches up.')}>Collect {usd(f.pay)}</button></Panel>;
   const ans = has(cur.covered) ? open[cur.covered] : undefined;
   if (cur.mine) return <Panel title="Is the next payday covered?"><p class={`answer ${ans === undefined ? '' : ans ? 'yes' : 'no'}`}>{ans === undefined ? <Hidden big /> : ans ? 'Yes' : 'No'}</p>{ans === undefined && !allowed && <button class="main" disabled={t.busy} onClick={unlock}>Open my answer</button>}
     <p class="soft">{ans !== undefined ? `Next payday in ${plain(wait)}.` : allowed ? 'Opening it…' : 'Only members who collected can open this.'}</p>

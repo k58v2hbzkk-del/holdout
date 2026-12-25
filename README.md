@@ -2,7 +2,7 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 25 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try). 55 local tests pass. The app has been rehearsed end to end on a local chain with four wallets; the full run on BNB testnet comes next. Not audited. Test networks only.
+> **Status, 25 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try). 55 local tests pass. On 25 December 2026 fund 1 ran on BNB testnet from a phone wallet: create, join, open, an encrypted gift, a vote, a payday, collecting pay, and the private yes/no answer. That was one wallet. Ending a fund with refunds, held gifts and the published proof have so far been run only on a local chain, with four wallets. Not audited. Test networks only.
 >
 > Live on BNB Smart Chain Testnet at [`0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E`](https://testnet.bscscan.com/address/0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E). An earlier version without the member list is at [`0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF`](https://testnet.bscscan.com/address/0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF).
 >
