@@ -161,8 +161,8 @@ function FundPage({ id, t, beat }: { id: bigint; t: Tools; beat: number }) {
   const asked = useRef(new Set<string>());
   const me = t.me?.who;
   const load = useCallback(() => readFund(id, me).then((x) => { setF(x as Fund | null); setErr(''); }).catch((e) => setErr(explain(e))), [id, me]);
-  useEffect(() => { void load(); if (me) balanceHandle(me).then((h) => setBal(h)).catch(() => {}); }, [load, beat]);
-  useEffect(() => { setOpen({}); setAllowed(false); asked.current.clear(); if (t.me) t.zama().then(mayRead).then(setAllowed).catch(() => {}); }, [me]);
+  useEffect(() => { void load(); if (me) balanceHandle(me).then((h) => setBal(h)).catch((e) => console.warn('balance', e)); }, [load, beat]);
+  useEffect(() => { setOpen({}); setBal(undefined); setAllowed(false); asked.current.clear(); if (t.me) t.zama().then(mayRead).then(setAllowed).catch(() => {}); }, [me]);
 
   // Everything this wallet is allowed to read, and nothing else.
   const mine: [Hex | undefined, Address][] = f && me ? [[bal, TOKEN], [f.given, HOLDOUT], [f.held, HOLDOUT],
@@ -183,7 +183,7 @@ function FundPage({ id, t, beat }: { id: bigint; t: Tools; beat: number }) {
   const unlock = () => t.run('Sign once in your wallet to see your own numbers. It costs nothing…', async (say) => {
     const z = await t.zama(); await allowReading(z); say('Opening your numbers…'); setAllowed(true); await reveal(z);
   });
-  const num = (h?: Hex) => (!has(h) ? <b>$0</b> : typeof open[h] === 'bigint' ? <b>{usd(open[h] as bigint)}</b> : <Hidden />);
+  const num = (h?: Hex) => (h === undefined ? <span class="soft">Checking…</span> : !has(h) ? <b>$0</b> : typeof open[h] === 'bigint' ? <b>{usd(open[h] as bigint)}</b> : <Hidden />);
 
   if (err && !f) return <div class="narrow"><h1>Can’t reach the network</h1><p class="lead">{err}</p><button class="main" onClick={load}>Try again</button></div>;
   if (f === undefined) return <div class="narrow"><p class="lead">Opening the fund…</p></div>;
