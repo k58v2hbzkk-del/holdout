@@ -71,7 +71,7 @@ async function connect() {
     await useTestnet();
     $('who').textContent = me.slice(0, 8) + '…' + me.slice(-6);
     $('net').textContent = 'BNB testnet';
-    const old = load('holdout-tx');
+    const old = load('holdout-tx-2');
     if (old) { await wait(old); if (live) return; }
     await price();
   } catch (e) { say(e.code === 4001 ? 'You said no in the wallet. Nothing was sent.' : (e.message || String(e))); }
@@ -97,7 +97,7 @@ async function deploy() {
     await useTestnet();
     say('Approve it in your wallet…');
     const tx = await ask('eth_sendTransaction', [{ from: me, data: DATA, value: '0x0', gas: '0x' + limit.toString(16), gasPrice: '0x' + rate.toString(16) }]);
-    save('holdout-tx', tx);
+    save('holdout-tx-2', tx);
     await wait(tx);
   } catch (e) { say(e.code === 4001 ? 'You said no in the wallet. Nothing was sent.' : 'It did not go through: ' + (e.message || e)); }
   if (!live) $('deploy').disabled = false;
@@ -115,7 +115,7 @@ async function wait(tx) {
       link('See it on BscScan', 'https://testnet.bscscan.com/address/' + live);
       return;
     }
-    if (r) { save('holdout-tx', ''); say('The network refused it. Nothing is live. Tell Claude, with this link:'); link('See the transaction', 'https://testnet.bscscan.com/tx/' + tx); return; }
+    if (r) { save('holdout-tx-2', ''); say('The network refused it. Nothing is live. Tell Claude, with this link:'); link('See the transaction', 'https://testnet.bscscan.com/tx/' + tx); return; }
     await new Promise((ok) => setTimeout(ok, 3000));
   }
   say('Still waiting. Open this page again in a few minutes. Do not send it twice.');

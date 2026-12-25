@@ -2,9 +2,11 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 25 December 2026:** live on BNB Smart Chain Testnet at [`0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF`](https://testnet.bscscan.com/address/0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF). 53 local tests pass. No website yet, not audited. Test networks only.
+> **Status, 25 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try). 55 local tests pass. The app has been rehearsed end to end on a local chain with four wallets; the full run on BNB testnet comes next. Not audited. Test networks only.
 >
-> This test copy uses short waits so a whole fight can be tried in minutes: paydays can be 60 seconds apart, and the notice before the first fight can be 2 minutes.
+> The current contract adds a readable member list and is being moved to `0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E` on BNB Smart Chain Testnet. The first version is at [`0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF`](https://testnet.bscscan.com/address/0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF).
+>
+> The test copy uses short waits so a whole fight can be tried in minutes: paydays can be 60 seconds apart, and the notice before the first fight can be 2 minutes.
 
 ## The problem
 
@@ -55,3 +57,15 @@ The tests use Zama's local mock of its network and OpenZeppelin's ERC-7984 token
 [Zama Protocol](https://docs.zama.org/protocol) on BNB Smart Chain, and [OpenZeppelin Confidential Contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts). Made for the BNB Chain Privacy Hackathon, Zama track.
 
 MIT license.
+
+## The app
+
+`app/` is a small Preact site using [`@zama-fhe/sdk`](https://www.npmjs.com/package/@zama-fhe/sdk). Amounts are encrypted on the user's device, reads come straight from the chain, and there is no server. `npm run build` inside `app/` writes to `docs/app`, which GitHub Pages serves.
+
+To rehearse the whole thing on one computer, with pretend Zama and pretend dollars:
+
+```
+npx hardhat node
+npx hardhat run scripts/rehearse.ts --network localhost
+cd app && npm install && npm run dev
+```

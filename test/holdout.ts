@@ -137,6 +137,33 @@ void describe('Holdout', () => {
     });
   });
 
+  describe('the member list', () => {
+    it('lists everyone invited once, even when invited again or removed', async () => {
+      const s = await setup();
+      const list = async () => (await s.h.read.peopleOf([1n])).map((a: string) => a.toLowerCase());
+      assert.deepEqual(await list(), sorted([ana, ben, cy]).map((a: string) => a.toLowerCase()));
+      await decide(s, K.Invite, [dee], [ana, ben, cy]);
+      await decide(s, K.Invite, [dee], [ana, ben, cy]); // asked twice before answering
+      assert.equal((await list()).length, 4);
+      await decide(s, K.Remove, [cy], [ana, ben]);
+      assert.equal((await list()).length, 4);
+      assert.notEqual((await s.h.read.getMember([1n, at(cy)])).lastRound, 0n);
+      assert.deepEqual(await s.h.read.peopleOf([2n]), []);
+    });
+  });
+
+  it('says who can still collect, without saying how much', async () => {
+    const s = await setup();
+    await give(s, donor, 1500);
+    const r = await s.h.read.round([1n]);
+    const can = (w: any) => s.h.read.canClaim([1n, r, at(w)]);
+    assert.equal(await can(ana), false); // not opened yet
+    await s.h.write.runPayday([1n]);
+    assert.deepEqual([await can(ana), await can(boss)], [true, false]);
+    await s.h.write.claim([1n, r], as(ana));
+    assert.deepEqual([await can(ana), await can(ben)], [false, true]);
+  });
+
   describe('trying to count the money', () => {
     it('nobody can open the amount left: public, boss, member, organiser, giver', async () => {
       const s = await setup();

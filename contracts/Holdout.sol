@@ -102,6 +102,7 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
     mapping(uint256 fund => uint256) public proposalCount;
     mapping(uint256 fund => mapping(uint256 proposal => Proposal)) private _proposals;
     mapping(uint256 fund => mapping(uint256 proposal => mapping(address who => bool))) public votedOn;
+    mapping(uint256 fund => address[]) private _people; // everyone ever invited, once each, so any app can list them
 
     event FundCreated(uint256 indexed fund, address indexed organiser, uint64 pay, uint32 period, string name);
     event Invited(uint256 indexed fund, address indexed who, bool founder);
@@ -324,6 +325,7 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
         for (uint256 i; i < who.length; i++) {
             Member storage m = _members[id][who[i]];
             if (m.firstRound != 0) continue; // joined while the vote was running
+            if (m.invitedRound == 0) _people[id].push(who[i]);
             m.invitedRound = r;
             m.founder = founder;
             emit Invited(id, who[i], founder);
@@ -620,6 +622,18 @@ contract Holdout is ZamaMultiChainConfig, IERC7984Receiver {
 
     function getFund(uint256 id) external view returns (Fund memory) {
         return _funds[id];
+    }
+
+    /// @notice True if this person can collect something for that payday right now.
+    function canClaim(uint256 id, uint256 r, address who) external view returns (bool) {
+        Payday storage p = _paydays[id][r];
+        return p.opened && !p.swept && wasMember(id, who, r)
+            && euint64.unwrap(_got[id][r][who]) != euint64.unwrap(p.share);
+    }
+
+    /// @notice Everyone ever invited. Use getMember to see who joined, who left and who never answered.
+    function peopleOf(uint256 id) external view returns (address[] memory) {
+        return _people[id];
     }
 
     function getMember(uint256 id, address who) external view returns (Member memory) {

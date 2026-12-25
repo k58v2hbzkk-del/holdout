@@ -23,3 +23,7 @@ tmp
 coverage.json
 pnpm-lock.yaml
 yarn.lock
+
+# rehearsal
+.rehearsal
+.env.rehearsal
