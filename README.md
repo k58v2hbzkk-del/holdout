@@ -2,7 +2,9 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 24 December 2026:** contract written, 53 local tests pass. Not deployed yet, no website yet, not audited. Test networks only.
+> **Status, 25 December 2026:** live on BNB Smart Chain Testnet at [`0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF`](https://testnet.bscscan.com/address/0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF). 53 local tests pass. No website yet, not audited. Test networks only.
+>
+> This test copy uses short waits so a whole fight can be tried in minutes: paydays can be 60 seconds apart, and the notice before the first fight can be 2 minutes.
 
 ## The problem
 
