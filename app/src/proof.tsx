@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { createPublicClient, decodeEventLog, http, type Hex } from 'viem';
 import { EXPLORER, HOLDOUT, REHEARSAL, TOKEN, abi, chain, pub } from './chain';
-import { ACL, OPENS, findChallenge, readLock, readSeen, type Lock, type Seen } from './evidence';
+import { ACL, findChallenge, readLock, readSeen, type Lock, type Seen } from './evidence';
 import { readFund, type Fund } from './fund';
 import runs from './runs.json';
 import { every, explain, short, toUsd, usd } from './words';
@@ -49,7 +49,7 @@ function Game({ id, official }: { id: number; official: boolean }) {
   const post = `my guess: ${usd(n)} is inside this locked fund.\n\nthe balance is on a public blockchain and still nobody can read it.\n\n@Tajudeen what's yours?\n\n${here}`;
   return <div class="fund"><header><div><p class="soft">Open challenge · fund {id} · test money</p><h1>Guess what’s <em>inside.</em></h1>
     <p class="lead">There’s money in this fund, on a public blockchain. Work out how much.</p></div><img class="ball" src="./ball.webp" alt="" /></header>
-    <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Bar />}<small>{f.settled ? 'Opened when the fund ended.' : official ? `We end the fund and open the real number on ${OPENS}.` : 'It opens when the fund ends.'}</small></div>
+    <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Bar />}<small>{f.settled ? 'Opened when the fund ended.' : 'It opens when the fund ends.'}</small></div>
     {f.ended ? <section class="next"><h2>{f.settled ? `It was ${usd(f.left)}` : 'The fund has ended'}</h2><p>{f.settled ? 'Signed by Zama’s key holders and checked by the contract, so nobody could change it.' : 'The number is about to be opened.'}</p><a class="main" href={`#/f/${id}`}>See the fund</a></section>
       : <form class="next" onSubmit={(e) => { e.preventDefault(); if (n) open(`https://x.com/intent/post?text=${encodeURIComponent(post)}`, '_blank', 'noopener'); }}><h2>Your guess</h2>
         <span class="cash"><input id="guess" inputMode="decimal" aria-label="Your guess in dollars" placeholder="0" value={say} onInput={(e) => setSay(e.currentTarget.value)} /></span>
@@ -71,7 +71,7 @@ export function Judges() {
   const { got: c } = useRead<number | null>(findChallenge, []);
   const pick = c ?? s?.gift ?? s?.newest, list = runs as Run[];
   return <div class="fund"><header><div><p class="soft">For judges, and anyone who doubts us</p><h1>Check it <em>yourself.</em></h1><p class="lead">No wallet needed. The numbers on this page come from BNB testnet, right now.</p></div><img class="ball" src="./ball.webp" alt="" /></header>
-    <section class="next"><h2>Three quick checks</h2><ol><li><a href="#/try">Try a pretend fund</a>. One minute, no wallet.</li><li>{c ? <><a href="#/crack">Guess what’s inside</a> the locked fund.</> : pick ? <><a href={`#/f/${pick}`}>Open a real fund</a> and look for the balance.</> : 'Open a real fund, once one is running.'}</li><li>Read below who is allowed to open it.</li></ol></section>
+    <section class="next"><h2>Three quick checks</h2><ol><li><a href="#/try">Try a pretend fund</a>. One minute, no wallet.</li><li>{pick ? <><a href={`#/f/${pick}`}>Open a real fund</a> and look for the balance.</> : 'Open a real fund, once one is running.'}</li><li>Read below who is allowed to open it.</li></ol></section>
     {pick ? <Locks key={pick} id={pick} /> : null}
     <section><h2>On the real network so far</h2>{!s ? <Miss err={err} again={again} /> : <>
       <dl><div><dt>Funds started</dt><dd><b>{s.funds}</b></dd></div><div><dt>Different wallets that joined</dt><dd><b>{s.people}</b></dd></div><div><dt>Paydays run</dt><dd><b>{s.paydays}</b></dd></div></dl>

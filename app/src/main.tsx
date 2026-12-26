@@ -12,7 +12,7 @@ import { allowReading, lock, mayRead, openZama, patiently } from './private';
 import { every, explain, plain, readList, short, toUsd, usd } from './words';
 import { Practice } from './practice';
 import { Crack, Judges, Keep } from './proof';
-import { CHALLENGE, findChallenge, isChallenge } from './evidence';
+import { CHALLENGE, isChallenge } from './evidence';
 
 type Me = { who: Address; provider: EIP1193Provider };
 type Note = { text: string; bad?: boolean; busy?: boolean };
@@ -104,15 +104,13 @@ function NoWallet() {
 
 function Home({ t, beat }: { t: Tools; beat: number }) {
   const [mine, setMine] = useState<Awaited<ReturnType<typeof myFunds>>>();
-  const [num, setNum] = useState(''), [game, setGame] = useState<number | null>(null);
-  useEffect(() => { findChallenge().then(setGame).catch(() => {}); }, []);
+  const [num, setNum] = useState('');
   useEffect(() => { if (t.me) myFunds(t.me.who).then(setMine).catch(() => {}); else setMine(undefined); }, [t.me?.who, beat]);
   return <div class="home">
     <img class="ball" src="./ball.webp" alt="" />
     <h1>A group fund <em>with a hidden balance.</em></h1>
     <p class="lead">Save together, vote together, get paid together. Nobody can see how much is left.</p>
     <div class="acts"><button class="main" onClick={() => (t.me ? go('#/new') : t.connect())}>Start a fund</button><a class="second" href="#/try">Try it in a minute</a></div>
-    {game && <section><a class="line" href="#/crack"><span><b>Guess what’s inside</b><small>One locked fund. Everyone can look, nobody can see.</small></span><span class="gold">Play</span></a></section>}
     {t.me && <TestMoney t={t} beat={beat} />}
     {t.me && <section><h2>Your funds</h2>
       {!mine ? <p class="soft">Looking…</p> : mine.length ? mine.map((f) => <a class="line" href={`#/f/${f.id}`}><span><b>{f.name}</b><small>{f.role}</small></span><span class="soft">{f.state}</span></a>)

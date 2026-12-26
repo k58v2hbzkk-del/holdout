@@ -19,8 +19,6 @@
 
 **The live code is this code.** [Sourcify](https://repo.sourcify.dev/97/0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E) rebuilt the contract from this source on 25 December 2026 and reported an exact match. After `npx hardhat build`, `node scripts/make-source.mjs` checks that `contracts/Holdout.sol` compiles to exactly the bytes in the [deploy page](docs/deploy.html) that put the live contract on testnet. It stops with an error if they differ.
 
-**The open challenge.** When the builder's fund named "Crack this fund" is open, [this page](https://k58v2hbzkk-del.github.io/holdout/app/#/crack) shows everything the public can see about it and takes guesses. The real total opens when that fund ends.
-
 <details>
 <summary><b>45 real transactions from 25 and 26 December 2026</b></summary>
 

@@ -63,7 +63,7 @@ export async function readSeen(): Promise<Seen> {
 }
 
 /** The open challenge is the newest fund the builder started under this exact name, so a copycat fund cannot take its place. */
-export const CHALLENGE = 'Crack this fund', BUILDER = '0x112c8885340a82f0db029aa64d86a16cd36380fc', OPENS = '30 December 2026';
+export const CHALLENGE = 'Crack this fund', BUILDER = '0x112c8885340a82f0db029aa64d86a16cd36380fc';
 export const isChallenge = (name: string) => name.trim().toLowerCase() === CHALLENGE.toLowerCase();
 export async function findChallenge(): Promise<number | null> {
   const n = Number(await read('fundCount'));
