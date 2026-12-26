@@ -30,8 +30,8 @@ Not audited. Test networks only. Every "closed" row has a test in [`test/holdout
 ## Still open, because code cannot fix them
 
 1. **Money you hand over to the wrong people.** Held money is safe even if you never look again. Money you released, or gave directly, can be lost if the group is fake and you miss the notice or give after the fight has begun. Release a little at a time, and read the founding list first. Code cannot tell who owns a wallet.
-2. **A majority that turns.** If more than half of the members are bribed, they can stop or end the fight. Givers are still refunded.
-3. **Turning ordinary dollars into confidential ones is public.** Someone who converts $5,000 and gives straight away can be guessed.
+2. **A majority that turns.** If more than half of the members are bribed, they can stop or end the fight. They can also vote in extra wallets of their own and be paid for each one, which drains the fund faster. Every new member is public, and money a giver still holds back stays safe, but money already given is not. Watch the member list, and release a little at a time.
+3. **Turning ordinary dollars into confidential ones is public.** Add up what every giver converted, take away the paydays already run, and you have the most that can be left. That is a ceiling, not the amount, but it can be a close one. Someone who converts $5,000 and gives straight away can be guessed. Convert more than you plan to give, do it early, and keep the rest private.
 4. **What goes out can be estimated** from the member list, the pay and the dates. What came in, and so what is left, stays hidden.
 5. **A member can talk.** They can tell the other side that the next payday is not covered.
 6. **While a payday is short, a member can learn how short** by adding gifts and running it again. It costs them real gifts.

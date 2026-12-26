@@ -26,7 +26,7 @@ export async function readFund(id: bigint, me?: Address) {
     read('round', [id]), read('votersNow', [id]), read('isLocked', [id]), read('peopleOf', [id]), read('proposalCount', [id]), read('getProof', [id]),
   ]);
   const r = Number(round);
-  const lastVotes = Array.from({ length: Math.min(8, Number(votesMade)) }, (_, i) => Number(votesMade) - i);
+  const lastVotes = Array.from({ length: Math.min(60, Number(votesMade)) }, (_, i) => Number(votesMade) - i);
   const lastPays = Array.from({ length: Math.min(6, r) }, (_, i) => r - i);
   const who = me ?? zeroAddress;
   const [members, votes, pays, given, held, refunded] = await Promise.all([

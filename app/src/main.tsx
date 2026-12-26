@@ -285,7 +285,7 @@ function Give({ f, t, id }: P) {
     return hold ? 'Done. It’s set aside for this fund and still yours.' : 'Given. Only you can see how much.';
   }); };
   return <section><h2>Give</h2><form onSubmit={give}>
-    <p class="soft">Goes to {f.count} member{f.count === 1 ? '' : 's'}, listed below. Check them first.</p>
+    <p class="soft">Goes to {f.count} member{f.count === 1 ? '' : 's'}, listed below. Check them first. Turning normal dollars into private ones is public, so turn more than you plan to give. Then nobody can work out your gift.</p>
     <span class="cash large"><input id="amount" inputMode="decimal" aria-label="Amount in dollars" placeholder="0" value={amount} onInput={(e) => setAmount(e.currentTarget.value)} /></span>
     <label class="radio"><input type="radio" name="hold" id="hold-yes" checked={hold} onChange={() => setHold(true)} /><span>Hold it for me<small>Still yours. Release it bit by bit, or take it back any time.</small></span></label>
     <label class="radio"><input type="radio" name="hold" id="hold-no" checked={!hold} onChange={() => setHold(false)} /><span>Give it all now<small>{f.locked ? 'You can’t take this back. You only get a share of what’s left at the end.' : 'You can take it back only until paydays start.'}</small></span></label>
@@ -321,7 +321,7 @@ function Votes({ f, t, id, mePerson, boss }: P) {
   const put = async (kind: number, who: Address[] = []) => { if (await t.run('Asking the members. Approve it in your wallet…', async () => { await t.tx(call('propose', id, kind, who)); return f.voters === 1 ? 'Done. Yours is the only vote, so it passed.' : 'Done. It passes when more than half say yes.'; })) { setAsk(undefined); setText(''); } };
   const line = (v: Vote) => <li class="vote"><div><b>{TITLE[v.kind]} {v.who.map(short).join(', ')}</b><small>{v.done ? 'Passed' : v.open ? `${v.yes} yes, needs ${needed(f)}` : 'Closed'}</small></div>
     {v.open && mePerson?.votes && !v.mine && <button class="second" disabled={t.busy} onClick={() => t.run('Sending your vote. Approve it in your wallet…', async () => { await t.tx(call('vote', id, BigInt(v.id))); return 'You voted yes.'; })}>Vote yes</button>}</li>;
-  return <section><h2>Votes</h2>{f.votes.length ? <ul class="list">{f.votes.map(line)}</ul> : <p class="soft">No votes yet.</p>}
+  return <section><h2>Votes</h2>{f.votes.length ? <ul class="list">{[...f.votes.filter((v) => v.open), ...f.votes.filter((v) => !v.open).slice(0, 6)].map(line)}</ul> : <p class="soft">No votes yet.</p>}
     {may && <><div class="acts"><button class="quiet" onClick={() => setAsk(ask === KIND.Invite ? undefined : KIND.Invite)}>Invite someone</button><button class="quiet" onClick={() => setAsk(ask === KIND.Remove ? undefined : KIND.Remove)}>Remove someone</button>
       {f.fighting && <button class="quiet" disabled={t.busy} onClick={() => put(KIND.Stop)}>Stop paydays</button>}<button class="quiet" disabled={t.busy} onClick={() => setAsk(KIND.End)}>End the fund</button></div>
       {ask === KIND.End && <div class="ask"><p>If more than half agree, the fund closes for good and what’s left goes back to the givers.</p><button class="main" disabled={t.busy} onClick={() => put(KIND.End)}>Ask to end it</button></div>}
