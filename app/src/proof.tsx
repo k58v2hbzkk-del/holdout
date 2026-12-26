@@ -89,30 +89,49 @@ export function Judges() {
 
 // ---- The builder's own page: collects real transactions, and publishes the contract's source code.
 const NAMES: Record<string, string> = { FundCreated: 'Fund started', Invited: 'Member invited', Joined: 'Member joined', FundOpened: 'Member list locked', Proposed: 'Vote asked', Voted: 'Vote counted', FightStarted: 'Vote passed, paydays begin', FightStopped: 'Paydays stopped', Given: 'Hidden gift given', Held: 'Gift held back', Released: 'Held money released', HeldTaken: 'Held money taken back', TakenBack: 'Gift taken back', PaydayOpened: 'Payday run', PaydayRetried: 'Payday run again', Claimed: 'Pay collected', ProofChecked: 'Strength asked in private', ProofPublished: 'Strength answer published', ProofRecorded: 'Strength proved', FundEnded: 'Fund ended', FundSettled: 'Signed totals opened', Refunded: 'Share sent back' };
-const FROM = Date.UTC(2026, 11, 25, 11, 20) / 1000;
 const LOG_RPCS = REHEARSAL ? ['http://127.0.0.1:8545'] : ['https://bsc-testnet-rpc.publicnode.com', 'https://bsc-testnet.drpc.org', 'https://bsc-testnet-dataseed.bnbchain.org', 'https://bsc-testnet.bnbchain.org'];
 
-async function collect(say: (t: string) => void): Promise<Run[]> {
-  const top = Number(await pub.getBlockNumber());
-  let lo = REHEARSAL ? 0 : Math.max(1, top - 6_000_000), hi = top;
-  if (!REHEARSAL) while (hi - lo > 20) { const mid = (lo + hi) >> 1; const b = await pub.getBlock({ blockNumber: BigInt(mid) }); if (Number(b.timestamp) < FROM) lo = mid; else hi = mid; }
-  let why: unknown;
+const stamp = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+/** Where to stop reading: the start of the oldest fund with no saved receipts, or else the last saved receipt. */
+async function since() {
+  const saved = runs as Run[], known = new Set(saved.map((r) => r.fund)), n = Number(await pub.readContract({ address: HOLDOUT, abi, functionName: 'fundCount' }));
+  const fresh = Array.from({ length: n }, (_, i) => i + 1).filter((id) => !known.has(id));
+  if (fresh.length) return Number((await pub.readContract({ address: HOLDOUT, abi, functionName: 'getFund', args: [BigInt(fresh[0])] }) as any).start) - 60;
+  return Math.max(...saved.map((r) => Date.parse(r.at.replace(' UTC', 'Z').replace(' ', 'T')) / 1000));
+}
+
+/** Reads newest first and in small bites, so free servers that forget old history still give us the new part. */
+async function collect(say: (t: string) => void): Promise<{ list: Run[]; back: string; all: boolean }> {
+  say('Finding where to start…');
+  const from = await since(), now = Math.floor(Date.now() / 1000);
+  let best: { list: Run[]; back: string; all: boolean } | undefined; const why: string[] = [];
   for (const url of LOG_RPCS) {
-    const c = createPublicClient({ chain, transport: http(url, { timeout: 15000, retryCount: 1 }) });
+    const c = createPublicClient({ chain, transport: http(url, { timeout: 15000, retryCount: 2, retryDelay: 800 }) });
     try {
-      let step = 10_000; const logs: any[] = [];
-      for (let a = lo; a <= top;) {
-        say(`Reading the chain… ${Math.round(((a - lo) / Math.max(1, top - lo)) * 100)}%`);
-        const b = Math.min(top, a + step - 1);
-        try { logs.push(...await c.getLogs({ address: HOLDOUT, fromBlock: BigInt(a), toBlock: BigInt(b) })); a = b + 1; } catch (e) { if (step <= 200) throw e; step = Math.floor(step / 4); }
+      let hi = Number(await c.getBlockNumber()), step = 5000, at = now, all = false, tries = 0; const logs: any[] = [];
+      const time = async (n: number) => Number((await c.getBlock({ blockNumber: BigInt(n) })).timestamp);
+      while (hi >= 0) {
+        say(`Reading the chain… ${Math.min(99, Math.round(((now - at) / Math.max(1, now - from)) * 100))}%`);
+        const lo = Math.max(0, hi - step + 1);
+        try { logs.push(...await c.getLogs({ address: HOLDOUT, fromBlock: BigInt(lo), toBlock: BigInt(hi) })); at = await time(lo); hi = lo - 1; tries = 0; } catch (e: any) {
+          if (step > 50) { step = Math.floor(step / 3); continue; }
+          if (++tries < 3) { await new Promise((x) => setTimeout(x, 1500)); continue; }
+          why.push(`${new URL(url).host}: ${String(e?.details ?? e?.shortMessage ?? e).slice(0, 90)}`); break;
+        }
+        if (at <= from || lo === 0) { all = true; break; }
       }
+      if (!logs.length && !all) continue;
       const blocks = [...new Set(logs.map((l) => l.blockNumber as bigint))], times = new Map<bigint, string>();
-      for (let i = 0; i < blocks.length; i += 8) await Promise.all(blocks.slice(i, i + 8).map(async (n) => { const t = await c.getBlock({ blockNumber: n }); times.set(n, new Date(Number(t.timestamp) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'); }));
+      for (let i = 0; i < blocks.length; i += 5) await Promise.all(blocks.slice(i, i + 5).map(async (n) => { times.set(n, stamp(await time(Number(n)))); }));
+      logs.sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex);
       const rows = logs.map((l) => { const d: any = decodeEventLog({ abi, data: l.data, topics: l.topics }); return { what: NAMES[d.eventName] ?? d.eventName, fund: Number(d.args.fund), tx: l.transactionHash as Hex, at: times.get(l.blockNumber)! }; }).filter((x) => x.fund > 0);
-      return [...new Map(rows.map((x) => [x.tx, x])).values()];
-    } catch (e) { why = e; console.warn(url, e); }
+      const old = new Set((runs as Run[]).map((r) => r.tx)), list = [...new Map(rows.map((x) => [x.tx, x])).values()].filter((x) => !old.has(x.tx));
+      if (!best || list.length > best.list.length || all) best = { list, back: stamp(at), all };
+      if (all) return best;
+    } catch (e: any) { why.push(`${new URL(url).host}: ${String(e?.details ?? e?.shortMessage ?? e).slice(0, 90)}`); console.warn(url, e); }
   }
-  throw why;
+  if (best?.list.length) return best;
+  throw new Error(why.join(' | '));
 }
 
 async function publish(say: (t: string) => void) {
@@ -133,9 +152,9 @@ async function publish(say: (t: string) => void) {
 
 export function Keep() {
   const [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [text, setText] = useState(''), [copied, setCopied] = useState(false);
-  const work = (job: () => Promise<string>) => async () => { setBusy(true); try { setMsg(await job()); } catch (e: any) { console.warn(e); setMsg('That didn’t work: ' + String(e?.shortMessage ?? e?.message ?? e).slice(0, 200)); } setBusy(false); };
+  const work = (job: () => Promise<string>) => async () => { setBusy(true); try { setMsg(await job()); } catch (e: any) { console.warn(e); setMsg('That didn’t work: ' + String(e?.shortMessage ?? e?.message ?? e).slice(0, 500)); } setBusy(false); };
   return <div class="narrow"><h1>Builder’s page</h1><p class="lead">Two free buttons. No wallet, no fees.</p>
-    <button class="main" disabled={busy} onClick={work(async () => { const r = await collect(setMsg); setText(JSON.stringify(r)); return `Found ${r.length} real actions. Copy them and send them to Claude.`; })}>1. Collect my receipts</button>
+    <button class="main" disabled={busy} onClick={work(async () => { const r = await collect(setMsg); setText(JSON.stringify(r.list)); return `Found ${r.list.length} new actions${r.all ? '' : `, back to ${r.back} only`}. Copy them and send them to Claude.`; })}>1. Collect my receipts</button>
     <button class="main" disabled={busy} onClick={work(() => publish(setMsg))}>2. Publish the contract code</button>
     {msg && <p class="answerline" role="status">{msg}</p>}
     {text && <><textarea id="receipts" readOnly rows={6} aria-label="Receipts" value={text} /><button class="second" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true)).catch(() => {})}>{copied ? 'Copied' : 'Copy the receipts'}</button></>}</div>;

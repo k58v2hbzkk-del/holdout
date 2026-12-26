@@ -224,7 +224,7 @@ const Panel = ({ title, children }: { title: string; children?: ComponentChildre
 
 /** One panel that always says the next useful thing for this person. */
 function Next({ f, t, id, mePerson, boss, open, allowed, unlock }: P & { allowed: boolean; unlock: () => void }) {
-  const [say, setSay] = useState('');
+  const [say, setSay] = useState(''), [took, setTook] = useState('');
   const wait = nextRound(f, t.now), start = f.votes.find((v) => v.open && v.kind === KIND.Start);
   const doIt = (what: string, w: Write, done: string) => t.run(`${what} Approve it in your wallet…`, async () => { await t.tx(w); return done; });
   const cur = f.pays[0], invited = mePerson && mePerson.from === 0 && !mePerson.late && (!mePerson.founder || !f.open);
@@ -265,7 +265,10 @@ function Next({ f, t, id, mePerson, boss, open, allowed, unlock }: P & { allowed
   const last = f.pays.find((p) => p.round < cur.round && has(p.covered) && open[p.covered] !== undefined);
   if (!cur.opened) return <Panel title="It’s payday">{last && <p>Your last answer was <b>{open[last.covered] ? 'yes, this one is covered' : 'no, this one may be short'}</b>.</p>}<p>Anyone can press this. It pays every member in full, or nobody.</p><button class="main" disabled={t.busy || !t.me} onClick={() => doIt('Running payday.', call('runPayday', id), 'Payday is open. Members can collect.')}>Run payday</button></Panel>;
   const due = f.pays.find((p) => p.due);
-  if (due) return <Panel title={due.round === cur.round ? 'Your pay is ready' : 'You have pay waiting'}><p>Collect it, and you’ll also learn if the next payday is covered.</p><button class="main" disabled={t.busy} onClick={() => doIt('Collecting your pay.', call('claim', id, BigInt(due.round)), 'Collected. Your balance shows the pay once the network catches up.')}>Collect {usd(f.pay)}</button></Panel>;
+  // The network needs a moment to catch up. Until then, don't offer the same pay again.
+  const key = due ? `${t.me}-${due.round}` : '';
+  if (due && took === key) return <Panel title="Collected"><p>Your pay is on its way. This page updates in a few seconds.</p></Panel>;
+  if (due) return <Panel title={due.round === cur.round ? 'Your pay is ready' : 'You have pay waiting'}><p>Collect it, and you’ll also learn if the next payday is covered.</p><button class="main" disabled={t.busy} onClick={async () => { if (await doIt('Collecting your pay.', call('claim', id, BigInt(due.round)), 'Collected. Your balance shows the pay once the network catches up.')) { setTook(key); setTimeout(() => setTook(''), 20000); } }}>Collect {usd(f.pay)}</button></Panel>;
   const ans = has(cur.covered) ? open[cur.covered] : undefined;
   if (cur.mine) return <Panel title="Is the next payday covered?"><p class={`answer ${ans === undefined ? '' : ans ? 'yes' : 'no'}`}>{ans === undefined ? <Hidden big /> : ans ? 'Yes' : 'No'}</p>{ans === undefined && !allowed && <button class="main" disabled={t.busy} onClick={unlock}>Open my answer</button>}
     <p class="soft">{ans !== undefined ? `Next payday in ${plain(wait)}.` : allowed ? 'Opening it…' : 'Only members who collected can open this.'}</p>
