@@ -198,7 +198,7 @@ function FundPage({ id, t, beat }: { id: bigint; t: Tools; beat: number }) {
   return <div class="fund">
     <header><div><p class="soft">Fund {f.id} · {f.ended ? 'Ended' : f.fighting ? (f.locked ? 'Paydays are on' : 'Starting soon') : f.open ? 'Saving' : 'Getting ready'}</p><h1>{f.name}</h1>
       <p class="lead">{usd(f.pay)} for each member, every {every(f.period)}</p></div><img class="ball" src="./ball.webp" alt="" /></header>
-    <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Hidden big />}<small>{f.settled ? 'Opened because the fund has ended.' : f.ended ? 'The fund has ended, so this can be opened now.' : 'Nobody can see this. Not the organiser, not us.'}</small></div>
+    <div class="total"><span>Left in the fund</span>{f.settled ? <b>{usd(f.left)}</b> : <Hidden big />}<small>{f.settled ? 'Opened because the fund has ended.' : f.ended ? 'The fund has ended, so this can be opened now.' : 'You know what you gave. Nobody can see what everyone gave together. Not the organiser, not us.'}</small></div>
     <Next {...p} allowed={allowed} unlock={unlock} />
     {f.open && !f.ended && <Give {...p} />}
     {!f.open && !f.ended && <section><h2>Give</h2><p class="soft">{!boss ? 'Giving starts once the organiser locks the member list.' : f.count ? 'Giving starts when you tap “Lock the list and open” above.' : 'Giving starts after somebody joins and you lock the list.'}</p></section>}
