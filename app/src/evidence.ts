@@ -1,6 +1,7 @@
 import { parseAbi, zeroAddress, type Address, type Hex } from 'viem';
 import { HOLDOUT, REHEARSAL, abi, pub } from './chain';
 import { has } from './fund';
+import runs from './runs.json';
 
 /** Zama's own permission list. Its key holders check it before they open any number. */
 export const ACL: Address = REHEARSAL ? '0x50157CFfD6bBFA2DECe204a89ec419c23ef5755D' : '0x9Adac873Ae2f737AF011f0778305Cff0B220ac36';
@@ -23,6 +24,14 @@ export type Seen = {
   funds: number; people: number; gifts: number; paydays: number; newest?: number; gift?: number;
   did: Record<'create' | 'join' | 'open' | 'give' | 'hold' | 'vote' | 'payday' | 'collect' | 'strength' | 'end' | 'refund', number | undefined>;
 };
+/** Payday periods keep counting after a fund ends, so its real paydays soon fall out of the newest twelve.
+ *  Our saved receipts only say when to look. What is shown still comes from the contract itself. */
+const hints = (id: number, start: number, period: number): number[] => REHEARSAL ? [] : runs.filter((r) => r.fund === id && r.what === 'Payday run').flatMap((r) => {
+  const t = Date.parse(r.at.replace(' UTC', 'Z').replace(' ', 'T')) / 1000; // the saved time has no seconds
+  const from = Math.floor((t - start) / period) + 1, to = Math.floor((t + 59 - start) / period) + 1;
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+});
+
 /** What has really happened on the live contract, worked out from its own records. Newest 40 funds. */
 export async function readSeen(): Promise<Seen> {
   const n = Number(await read('fundCount'));
@@ -33,10 +42,11 @@ export async function readSeen(): Promise<Seen> {
     const a = BigInt(id);
     const [f, all, votes, proof] = await Promise.all([read('getFund', [a]), read('peopleOf', [a]) as Promise<Address[]>, read('proposalCount', [a]) as Promise<bigint>, read('getProof', [a])]);
     const people = all.slice(0, 40), known = [...new Set([...people, f.organiser as Address])];
-    const rounds = f.fighting || f.ended || f.lockedAt ? Math.min(12, Number(await read('round', [a]))) : 0, last = rounds ? Number(await read('round', [a])) : 0;
+    const last = f.fighting || f.ended || f.lockedAt ? Number(await read('round', [a])) : 0;
+    const rounds = [...new Set([...Array.from({ length: Math.min(12, last) }, (_, i) => last - i), ...hints(id, Number(f.start), Number(f.period))])].filter((r) => r > 0 && r <= last);
     const [members, given, held, back, pays] = await Promise.all([
       Promise.all(people.map((p) => read('getMember', [a, p]))), Promise.all(known.map((p) => read('givenBy', [a, p]))), Promise.all(known.map((p) => read('heldBy', [a, p]))),
-      Promise.all(known.map((p) => read('refunded', [a, p]))), Promise.all(Array.from({ length: rounds }, (_, i) => read('getPayday', [a, BigInt(last - i)]))),
+      Promise.all(known.map((p) => read('refunded', [a, p]))), Promise.all(rounds.map((r) => read('getPayday', [a, BigInt(r)]))),
     ]);
     const opened = pays.filter((p) => p.opened);
     // Only somebody who collected is allowed to read that payday's yes or no.

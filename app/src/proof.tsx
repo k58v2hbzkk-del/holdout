@@ -69,14 +69,14 @@ const STEPS: [keyof Seen['did'], string][] = [['create', 'Start a fund'], ['join
 export function Judges() {
   const { got: s, err, again } = useRead<Seen>(readSeen, []);
   const { got: c } = useRead<number | null>(findChallenge, []);
-  const pick = c ?? s?.gift ?? s?.newest, list = runs as Run[];
+  const pick = c ?? s?.gift ?? s?.newest, list = runs as Run[], heldTx = list.find((r) => r.what === 'Gift held back')?.tx;
   return <div class="fund"><header><div><p class="soft">For judges, and anyone who doubts us</p><h1>Check it <em>yourself.</em></h1><p class="lead">No wallet needed. The numbers on this page come from BNB testnet, right now.</p></div><img class="ball" src="./ball.webp" alt="" /></header>
     <section class="next"><h2>Three quick checks</h2><ol><li><a href="#/try">Try a pretend fund</a>. One minute, no wallet.</li><li>{pick ? <><a href={`#/f/${pick}`}>Open a real fund</a> and look for the balance.</> : 'Open a real fund, once one is running.'}</li><li>Read below who is allowed to open it.</li></ol></section>
     {pick ? <Locks key={pick} id={pick} /> : null}
     <section><h2>On the real network so far</h2>{!s ? <Miss err={err} again={again} /> : <>
       <dl><div><dt>Funds started</dt><dd><b>{s.funds}</b></dd></div><div><dt>Different wallets that joined</dt><dd><b>{s.people}</b></dd></div><div><dt>Paydays run</dt><dd><b>{s.paydays}</b></dd></div></dl>
       <p class="soft">These are test runs, so this isn’t a user count.</p></>}</section>
-    {s && <section><h2>What has worked for real</h2><ul class="list">{STEPS.map(([k, w]) => <li><span>{w}</span>{s.did[k] ? <a class="gold" href={`#/f/${s.did[k]}`}>Done in fund {s.did[k]}</a> : <span class="soft">Not on testnet yet</span>}</li>)}</ul><p class="soft">This list fills itself in from the contract’s own records. We can’t tick a box by hand.</p></section>}
+    {s && <section><h2>What has worked for real</h2><ul class="list">{STEPS.map(([k, w]) => <li><span>{w}</span>{s.did[k] ? <a class="gold" href={`#/f/${s.did[k]}`}>Done in fund {s.did[k]}</a> : k === 'hold' && heldTx ? <Out to={`${EXPLORER}/tx/${heldTx}`}>See the receipt</Out> : <span class="soft">Not on testnet yet</span>}</li>)}</ul><p class="soft">This list fills itself in from the contract’s own records. A held gift leaves no record once it’s taken back, so that one links to its transaction.</p></section>}
     {list.length > 0 && <section><h2>{list.length} receipts</h2><p class="soft">Every action we ran on the contract, one real transaction each. Three of them carry numbers signed by Zama’s key holders.</p><details><summary>See all {list.length}</summary><ul class="list">{list.map((r) => <li><span><b>{r.what}</b><small>Fund {r.fund} · {r.at}</small></span><Out to={`${EXPLORER}/tx/${r.tx}`}>{short(r.tx)}</Out></li>)}</ul></details></section>}
     <section><h2>Read the code</h2><ul class="list">
       <li><span>The live contract</span><Out to={`${EXPLORER}/address/${HOLDOUT}`}>{short(HOLDOUT)}</Out></li>
