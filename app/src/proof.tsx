@@ -75,9 +75,9 @@ export function Judges() {
     {pick ? <Locks key={pick} id={pick} /> : null}
     <section><h2>On the real network so far</h2>{!s ? <Miss err={err} again={again} /> : <>
       <dl><div><dt>Funds started</dt><dd><b>{s.funds}</b></dd></div><div><dt>Different wallets that joined</dt><dd><b>{s.people}</b></dd></div><div><dt>Paydays run</dt><dd><b>{s.paydays}</b></dd></div></dl>
-      <p class="soft">Test wallets count too, so this isn’t a user count.</p></>}</section>
+      <p class="soft">Most are the builder’s own test wallets, so this isn’t a user count.</p></>}</section>
     {s && <section><h2>What has worked for real</h2><ul class="list">{STEPS.map(([k, w]) => <li><span>{w}</span>{s.did[k] ? <a class="gold" href={`#/f/${s.did[k]}`}>Done in fund {s.did[k]}</a> : <span class="soft">Not on testnet yet</span>}</li>)}</ul><p class="soft">This list fills itself in from the contract’s own records. We can’t tick a box by hand.</p></section>}
-    {list.length > 0 && <section><h2>{list.length} receipts</h2><p class="soft">Every action we ran on the contract, one real transaction each. Two of them carry numbers signed by Zama’s key holders.</p><details><summary>See all {list.length}</summary><ul class="list">{list.map((r) => <li><span><b>{r.what}</b><small>Fund {r.fund} · {r.at}</small></span><Out to={`${EXPLORER}/tx/${r.tx}`}>{short(r.tx)}</Out></li>)}</ul></details></section>}
+    {list.length > 0 && <section><h2>{list.length} receipts</h2><p class="soft">Every action we ran on the contract, one real transaction each. Three of them carry numbers signed by Zama’s key holders.</p><details><summary>See all {list.length}</summary><ul class="list">{list.map((r) => <li><span><b>{r.what}</b><small>Fund {r.fund} · {r.at}</small></span><Out to={`${EXPLORER}/tx/${r.tx}`}>{short(r.tx)}</Out></li>)}</ul></details></section>}
     <section><h2>Read the code</h2><ul class="list">
       <li><span>The live contract</span><Out to={`${EXPLORER}/address/${HOLDOUT}`}>{short(HOLDOUT)}</Out></li>
       <li><span>The private dollars it uses</span><Out to={`${EXPLORER}/address/${TOKEN}`}>{short(TOKEN)}</Out></li>
