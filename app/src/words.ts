@@ -34,7 +34,7 @@ const PLAIN: Record<string, string> = {
   OncePerPeriod: 'You can only check once per payday period.',
   NothingToPublish: 'That answer has expired. Check again.',
   NothingToRefund: 'There is nothing to send back to this wallet.',
-  AlreadyLocked: 'The first fight has started, so gifts stay in until the fund ends.',
+  AlreadyLocked: 'Paydays have started, so gifts stay in until the fund ends.',
   BadList: 'Check the wallet addresses, and make sure one voting member stays.',
   BadSettings: 'Check the name, the pay and the payday.',
   TooSoon: 'It’s too early for that.',

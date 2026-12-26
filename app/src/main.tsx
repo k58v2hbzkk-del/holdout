@@ -239,7 +239,7 @@ function Next({ f, t, id, mePerson, boss, open, allowed, unlock }: P & { allowed
     if (has(f.given) && !f.refunded) return <Panel title="Take your share back"><p>{usd(f.left)} is left from {usd(f.totalGiven)} given. You get your fair part.</p><button class="main" disabled={t.busy} onClick={() => doIt('Sending your share back.', call('refund', id), 'Your share is back in your wallet.')}>Send it to me</button></Panel>;
     return <Panel title={f.refunded ? 'Your share is back in your wallet' : 'This fund has ended'}><p>{usd(f.left)} was left from {usd(f.totalGiven)} given. It goes back to the people who gave.</p></Panel>;
   }
-  if (invited) return <Panel title="You’re invited"><p>Join, and you’ll be paid {usd(f.pay)} every payday once the fight starts.</p><button class="main" disabled={t.busy} onClick={() => doIt('Joining the fund.', call('join', id), 'You’re in. You can vote from the next payday period.')}>Join this fund</button></Panel>;
+  if (invited) return <Panel title="You’re invited"><p>Join, and you’ll be paid {usd(f.pay)} every payday once paydays start.</p><button class="main" disabled={t.busy} onClick={() => doIt('Joining the fund.', call('join', id), 'You’re in. You can vote from the next payday period.')}>Join this fund</button></Panel>;
   if (!f.open) {
     if (!boss) return <Panel title="Not open yet"><p>The founding members are joining. Gifts start after the organiser locks the list.</p></Panel>;
     const l = readList(say);

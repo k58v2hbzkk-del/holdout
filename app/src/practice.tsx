@@ -9,7 +9,7 @@ export function Practice() {
   const [step, setStep] = useState(0), [gift, setGift] = useState(2000), [eyes, setEyes] = useState<'you' | 'them'>('you');
   const cost = 1500, inside = gift + 1800, after = inside - cost, covered = after >= cost;
   const steps: { h: string; p: string; b: string }[] = [
-    { h: 'Three friends are about to fight a case.', p: 'Their fund already has some money. You decide to help. How much will you give?', b: `Give ${usd(BigInt(gift) * 1_000_000n)}` },
+    { h: 'Three friends run a project together.', p: 'Their fund already has some money. You decide to help. How much will you give?', b: `Give ${usd(BigInt(gift) * 1_000_000n)}` },
     { h: 'Your gift is in.', p: 'Now you’re also a member. Vote to start the paydays.', b: 'Vote yes' },
     { h: 'It passed, 2 votes out of 3.', p: 'Each member gets $500. Run the payday. It pays all three in full, or nobody.', b: 'Run payday' },
     { h: 'Your $500 is ready.', p: 'Collect it. You’ll also learn one thing about the fund.', b: 'Collect $500' },

@@ -1,6 +1,8 @@
 # Holdout
 
-**A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
+**A group wallet with a hidden balance.** Backers put money in, members vote, and everyone is paid in full or nobody is. What each person gave and what is left stay encrypted, even from the person running it. Members privately learn one thing: is the next payday covered?
+
+It is for groups that share money and pay people: a DAO paying its core team, a small startup, a community paying its moderators, or a group in a long strike or court case.
 
 > **Status, 26 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try) · [**check it yourself**](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). 55 local tests pass. On 25 December 2026 [fund 1](https://k58v2hbzkk-del.github.io/holdout/app/#/f/1) ran from start to finish on BNB testnet from a phone wallet: create, join, open, an encrypted gift, a vote, a payday, collecting pay, the private yes/no answer, a held gift released in part and the rest taken back, the published proof of strength, ending the fund, the signed totals and the refund. $2,100 went in, $500 was paid out and $1,600 came back. That was one wallet. On 26 December 2026 [fund 3](https://k58v2hbzkk-del.github.io/holdout/app/#/f/3) ran the same way with five wallets, one giver among them: all five joined, three of five votes started the paydays, one payday paid all five $100 each, three votes ended the fund, and the giver took back what was left. This was a test run by the builder from one phone, so it shows that a group works, not that people use it yet. Not audited. Test networks only.
 >
@@ -15,7 +17,7 @@
 | A real use | [The problem](#the-problem), then [one minute of practice](https://k58v2hbzkk-del.github.io/holdout/app/#/try). No wallet |
 | What stays hidden, and who can open it | [Read live from Zama's permission list](https://k58v2hbzkk-del.github.io/holdout/app/#/judges), and [the table below](#what-stays-encrypted-and-who-can-decrypt-it) |
 | It works end to end | [A list the contract fills in by itself](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). Steps that have not run on testnet say so |
-| Is it ready for real money? | No. [20 attacks closed, 12 limits left](SECURITY.md), 55 tests, no audit |
+| Is it ready for real money? | Not yet. [20 attacks closed, 12 limits left](SECURITY.md), 55 tests, no audit. [What has to happen first](#path-to-mainnet) |
 
 **The live code is this code.** [Sourcify](https://repo.sourcify.dev/97/0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E) rebuilt the contract from this source on 25 December 2026 and reported an exact match. After `npx hardhat build`, `node scripts/make-source.mjs` checks that `contracts/Holdout.sol` compiles to exactly the bytes in the [deploy page](docs/deploy.html) that put the live contract on testnet. It stops with an error if they differ.
 
@@ -76,7 +78,11 @@ Funds 1 and 2 used one wallet. Fund 3 used five, in a test run by the builder. B
 
 ## The problem
 
-In 2023 the United Auto Workers' strike fund was public: about $825 million, paying $500 a week. [Analysts told the other side it would last about 12 weeks](https://www.axios.com/2023/08/25/uaw-strike-fund-gm-stellantis-ford). When your savings are public, the other side only has to wait.
+Anyone can open a team's wallet on a block explorer and see how many weeks of pay are left. Backers can panic, and whoever is negotiating with the team knows how desperate it is.
+
+Hiding the money in one private wallet only moves the problem. Somebody owns that wallet, sees everything, and can take everything. Encryption hides the number. Holdout makes a hidden number safe to share: no owner, a vote before any payday, a private warning before the money runs out, and a way to prove strength without showing the balance.
+
+It has happened outside crypto too. In 2023 the United Auto Workers' strike fund was public: about $825 million, paying $500 a week. [Analysts told the other side it would last about 12 weeks](https://www.axios.com/2023/08/25/uaw-strike-fund-gm-stellantis-ford). When your savings are public, the other side only has to wait.
 
 A normal onchain fund makes this worse, because anyone can check the balance at any second.
 
@@ -104,6 +110,19 @@ A normal onchain fund makes this worse, because anyone can check the balance at 
 | Whether a payday really paid | Members, from their own balance |
 
 **Public:** wallet addresses, who gave and when, the member list, pay per member, and the payday schedule.
+
+## Path to mainnet
+
+Zama is live on BNB Smart Chain testnet, and its [BNB mainnet launch is planned for 2027](https://theblock.co/news/ecosystems/2026-12-15-zama-expands-beyond-ethereum-with-confidential-tokens-bnb-chain-targets-2027-mainnet-launch-455300). Holdout cannot go live there before that. The order from here:
+
+1. **Outside audit** of the one contract, `contracts/Holdout.sol`. Nothing holds real money before this.
+2. **Real dollars.** The token address is set when the contract is deployed, so a real confidential stablecoin replaces the test one without changing the contract.
+3. **Real waiting times.** The shortest payday and the shortest notice are also set at deployment. Testnet uses 60 seconds and 2 minutes. Mainnet would use at least three days of notice.
+4. **Mainnet addresses.** Update Zama's library to a release that includes BNB mainnet, rebuild, and run all 55 tests again.
+5. **Small groups first**, with a low limit agreed with each group, while people outside this project try to break it.
+6. **Different pay for different people.** Everyone in a fund gets the same pay today. Real teams will need this, and it means a new contract and a new audit.
+
+There is no admin key and no upgrade switch, so nobody can change a live fund. The cost is that a fix means a new contract, and groups move by ending the old fund and getting refunds.
 
 ## Loopholes
 
