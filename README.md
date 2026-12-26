@@ -2,7 +2,7 @@
 
 **A fight fund nobody can count.** A group saves money for a long fight, such as a strike or a court case. Members are paid every period. The amount left stays encrypted, so the other side cannot work out how many weeks to wait.
 
-> **Status, 26 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try) · [**check it yourself**](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). 55 local tests pass. On 25 December 2026 [fund 1](https://k58v2hbzkk-del.github.io/holdout/app/#/f/1) ran from start to finish on BNB testnet from a phone wallet: create, join, open, an encrypted gift, a vote, a payday, collecting pay, the private yes/no answer, a held gift released in part and the rest taken back, the published proof of strength, ending the fund, the signed totals and the refund. $2,100 went in, $500 was paid out and $1,600 came back. That was one wallet. On 26 December 2026 [fund 3](https://k58v2hbzkk-del.github.io/holdout/app/#/f/3) ran the same way with five wallets, one giver among them: all five joined, three of five votes started the paydays, one payday paid all five $100 each, three votes ended the fund, and the giver took back what was left. All five wallets belong to the builder, so this shows that a group works, not that people use it yet. Not audited. Test networks only.
+> **Status, 26 December 2026:** [front page](https://k58v2hbzkk-del.github.io/holdout/) · [app](https://k58v2hbzkk-del.github.io/holdout/app/) · [one-minute practice, no wallet](https://k58v2hbzkk-del.github.io/holdout/app/#/try) · [**check it yourself**](https://k58v2hbzkk-del.github.io/holdout/app/#/judges). 55 local tests pass. On 25 December 2026 [fund 1](https://k58v2hbzkk-del.github.io/holdout/app/#/f/1) ran from start to finish on BNB testnet from a phone wallet: create, join, open, an encrypted gift, a vote, a payday, collecting pay, the private yes/no answer, a held gift released in part and the rest taken back, the published proof of strength, ending the fund, the signed totals and the refund. $2,100 went in, $500 was paid out and $1,600 came back. That was one wallet. On 26 December 2026 [fund 3](https://k58v2hbzkk-del.github.io/holdout/app/#/f/3) ran the same way with five wallets, one giver among them: all five joined, three of five votes started the paydays, one payday paid all five $100 each, three votes ended the fund, and the giver took back what was left. This was a test run by the builder from one phone, so it shows that a group works, not that people use it yet. Not audited. Test networks only.
 >
 > Live on BNB Smart Chain Testnet at [`0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E`](https://testnet.bscscan.com/address/0xDF612B06ced87dc34Ac08B86d7566d41Ef79fa5E). An earlier version without the member list is at [`0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF`](https://testnet.bscscan.com/address/0x4cfca7aEDAB62C0F13A5A2A83716D6Bb43Bb69fF).
 >
@@ -22,7 +22,7 @@
 <details>
 <summary><b>45 real transactions from 25 and 26 December 2026</b></summary>
 
-Funds 1 and 2 used one wallet. Fund 3 used five, all the builder's own. BNB testnet, times in UTC (day, then time).
+Funds 1 and 2 used one wallet. Fund 3 used five, in a test run by the builder. BNB testnet, times in UTC (day, then time).
 
 | When | Fund | What happened | Transaction |
 |---|---|---|---|
